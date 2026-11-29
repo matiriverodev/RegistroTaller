@@ -1,0 +1,109 @@
+# Plan del proyecto: RegistroTaller
+
+Plan inicial del MVP. El proyecto crece de forma incremental: cada tarea se implementa en un PR chico.
+
+## MVP
+
+Un solo taller y personal interno con tres roles. Cubre el ciclo completo de una orden: ingreso → diagnóstico → presupuesto → aprobación → reparación → pruebas → entrega. Incluye historial por equipo, búsqueda y comprobantes imprimibles.
+
+### Fuera del MVP
+
+- Página pública de consulta para clientes
+- Avisos automáticos (WhatsApp o email)
+- Multi-taller
+- Facturación y pagos
+- Stock de repuestos
+- Garantías
+- Reportes
+- Asignación de técnicos
+
+## Stack
+
+- Next.js (App Router) con TypeScript
+- Tailwind CSS y shadcn/ui
+- Supabase: autenticación del personal, PostgreSQL y almacenamiento de fotos
+- Despliegue en Vercel (aplicación) y Supabase (datos, acceso y fotos)
+- Interfaz en español, adaptable a celular y computadora
+
+## Roles
+
+| Rol           | Responsabilidades                                                        |
+| ------------- | ------------------------------------------------------------------------ |
+| Recepción     | Ingresos, registro de la respuesta del cliente al presupuesto y entregas |
+| Técnico       | Diagnósticos, presupuestos y pruebas                                     |
+| Administrador | Gestión de personal y permisos. Puede realizar cualquier acción          |
+
+El administrador invita al personal por email.
+
+## Estados y transiciones
+
+| Transición                                                                | Quién     |
+| ------------------------------------------------------------------------- | --------- |
+| Crear orden (Recibida)                                                    | Recepción |
+| Recibida → En diagnóstico                                                 | Técnico   |
+| En diagnóstico → Esperando aprobación (requiere presupuesto)              | Técnico   |
+| Esperando aprobación → En reparación (cliente aprueba)                    | Recepción |
+| En reparación ↔ Esperando repuesto                                        | Técnico   |
+| En reparación → Lista para retirar (requiere pruebas cargadas)            | Técnico   |
+| Lista para retirar → Entregada                                            | Recepción |
+| Rechazo del presupuesto o sin arreglo → Devuelta sin reparar (al retirar) | Recepción |
+
+Cada cambio de estado registra automáticamente quién lo hizo y cuándo.
+
+## Datos
+
+- **Cliente:** nombre, teléfono, email opcional. No se registran DNI, contraseñas ni patrones de desbloqueo.
+- **Equipo:** tipo, marca, modelo, número de serie (si existe), código interno.
+- **Orden:** falla reportada, accesorios, estado físico, diagnóstico, pruebas (texto libre: qué se probó y con qué resultado), fotos opcionales del ingreso.
+- **Presupuesto:** ítems de repuestos y mano de obra con total. Versionado, con la respuesta del cliente y su fecha.
+
+### Modelo de datos (Supabase/PostgreSQL)
+
+- `perfiles`: usuario, nombre, rol (`admin`/`recepcion`/`tecnico`), activo
+- `clientes`: nombre, teléfono, email
+- `equipos`: cliente, tipo, marca, modelo, número de serie, código interno único
+- `ordenes`: número correlativo, equipo, cliente, falla reportada, accesorios, estado físico, estado, diagnóstico, pruebas, fechas
+- `presupuestos` (versionados) y `presupuesto_items` (repuesto o mano de obra, cantidad, precio), con total, respuesta del cliente y fecha
+- `historial_estados`: estado anterior y nuevo, usuario, fecha y nota (se carga con un trigger)
+- `orden_fotos`: referencias a archivos en un bucket privado de Supabase Storage
+
+Los permisos por rol se aplican con RLS (Row Level Security) en la base de datos, además de en la interfaz.
+
+### Decisiones
+
+- Moneda: pesos argentinos (ARS).
+- Número de orden: correlativo simple (por ejemplo, `000123`).
+- Código interno: lo genera la aplicación para equipos sin número de serie.
+- Búsqueda por número de orden, número de serie, código interno, nombre o teléfono del cliente.
+- Los clientes consultan por teléfono o WhatsApp y recepción responde manualmente.
+- Login con email y contraseña. La invitación lleva a definir la contraseña.
+
+## Tareas
+
+Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
+
+### Base
+
+- [~] **1. Base del proyecto:** Next.js + TypeScript + Tailwind + shadcn/ui, lint/format, estructura de carpetas, layout responsive en español. ([PR #1](https://github.com/matiriverodev/RegistroTaller/pull/1), en revisión)
+- [ ] **2. Conexión a Supabase:** CLI, migraciones versionadas en el repositorio, tipos generados, clientes con `@supabase/ssr`.
+- [ ] **3. Acceso:** login con email y contraseña, protección de rutas, perfil con rol, cierre de sesión.
+- [ ] **4. Personal (admin):** invitar por email, asignar o cambiar rol, desactivar usuarios.
+- [ ] **5. Esquema y seguridad:** tablas, numeración de órdenes, trigger de historial, políticas RLS por rol.
+
+### Flujo principal
+
+- [ ] **6. Ingreso de orden:** buscar o crear cliente y equipo; cargar falla, accesorios y estado físico.
+- [ ] **7. Fotos de ingreso:** subida opcional a Supabase Storage y vista en la orden.
+- [ ] **8. Listado y búsqueda:** filtro por estado; búsqueda por número de orden, serie o código interno, nombre o teléfono.
+- [ ] **9. Detalle de orden:** datos, acciones de estado según rol y reglas, línea de tiempo.
+
+### Reparación y entrega
+
+- [ ] **10. Diagnóstico y presupuesto:** el técnico carga el diagnóstico y el presupuesto por ítems (cada cambio crea una versión nueva); recepción registra la respuesta del cliente.
+- [ ] **11. Pruebas y entrega:** texto de pruebas obligatorio para pasar a "Lista para retirar"; registro de entrega.
+- [ ] **12. Historial del equipo:** todas las órdenes anteriores de un equipo, desde su ficha y desde la orden.
+- [ ] **13. Comprobantes:** ingreso y entrega imprimibles desde el navegador, con número de orden, equipo y accesorios.
+
+### Despliegue
+
+- [ ] **14. Deploy:** Vercel + proyecto Supabase, variables de entorno, datos de prueba, README actualizado.
