@@ -7,6 +7,7 @@ import { MenuIcon, WrenchIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetHeader,
   SheetTitle,
@@ -42,16 +43,17 @@ export function AppHeader() {
             </SheetHeader>
             <nav className="flex flex-col gap-1 px-4">
               {navegacionPrincipal.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    "rounded-md px-3 py-2 text-sm font-medium hover:bg-muted",
-                    esRutaActiva(pathname, item.href) && "bg-muted",
-                  )}
-                >
-                  {item.titulo}
-                </Link>
+                <SheetClose key={item.href} asChild>
+                  <Link
+                    href={item.href}
+                    className={cn(
+                      "rounded-md px-3 py-2 text-sm font-medium hover:bg-muted",
+                      esRutaActiva(pathname, item.href) && "bg-muted",
+                    )}
+                  >
+                    {item.titulo}
+                  </Link>
+                </SheetClose>
               ))}
             </nav>
           </SheetContent>
