@@ -27,4 +27,42 @@ Así, cuando un cliente consulta, el taller puede informarle en qué estado est�
 
 ## Estado del proyecto
 
-En etapa inicial. Este repositorio contiene por ahora solo la descripción general del proyecto.
+En desarrollo. Se implementa de forma incremental a partir de un MVP.
+
+## Stack
+
+- [Next.js](https://nextjs.org) (App Router) con TypeScript
+- [Tailwind CSS](https://tailwindcss.com) y [shadcn/ui](https://ui.shadcn.com)
+- [Supabase](https://supabase.com): autenticación del personal, PostgreSQL y almacenamiento de fotos
+- Despliegue en [Vercel](https://vercel.com)
+
+## Desarrollo
+
+Requisitos: Node.js 22 y pnpm (`corepack enable`).
+
+```bash
+pnpm install
+pnpm dev
+```
+
+La aplicación queda disponible en http://localhost:3000.
+
+| Script                              | Descripción                          |
+| ----------------------------------- | ------------------------------------ |
+| `pnpm dev`                          | Servidor de desarrollo               |
+| `pnpm build`                        | Build de producción                  |
+| `pnpm lint`                         | ESLint                               |
+| `pnpm typecheck`                    | Verificación de tipos con TypeScript |
+| `pnpm format` / `pnpm format:check` | Formateo con Prettier                |
+
+### Estructura
+
+```
+src/
+  app/          Rutas y layouts (App Router)
+  components/
+    layout/     Componentes de estructura (encabezado, navegación)
+    ui/         Componentes de shadcn/ui
+  config/       Configuración de la aplicación (navegación)
+  lib/          Utilidades
+```
