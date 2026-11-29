@@ -1,0 +1,84 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { MenuIcon, WrenchIcon } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { navegacionPrincipal } from "@/config/navegacion";
+import { cn } from "@/lib/utils";
+
+function esRutaActiva(pathname: string, href: string) {
+  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+}
+
+export function AppHeader() {
+  const pathname = usePathname();
+
+  return (
+    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-4 px-4">
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden"
+              aria-label="Abrir menú"
+            >
+              <MenuIcon />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="w-64">
+            <SheetHeader>
+              <SheetTitle>RegistroTaller</SheetTitle>
+            </SheetHeader>
+            <nav className="flex flex-col gap-1 px-4">
+              {navegacionPrincipal.map((item) => (
+                <SheetClose key={item.href} asChild>
+                  <Link
+                    href={item.href}
+                    className={cn(
+                      "rounded-md px-3 py-2 text-sm font-medium hover:bg-muted",
+                      esRutaActiva(pathname, item.href) && "bg-muted",
+                    )}
+                  >
+                    {item.titulo}
+                  </Link>
+                </SheetClose>
+              ))}
+            </nav>
+          </SheetContent>
+        </Sheet>
+
+        <Link href="/" className="flex items-center gap-2 font-semibold">
+          <WrenchIcon className="size-5" />
+          RegistroTaller
+        </Link>
+
+        <nav className="hidden items-center gap-1 md:flex">
+          {navegacionPrincipal.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground",
+                esRutaActiva(pathname, item.href) && "text-foreground",
+              )}
+            >
+              {item.titulo}
+            </Link>
+          ))}
+        </nav>
+      </div>
+    </header>
+  );
+}
