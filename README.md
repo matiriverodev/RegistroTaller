@@ -38,14 +38,18 @@ En desarrollo. Se implementa de forma incremental a partir de un MVP.
 
 ## Desarrollo
 
-Requisitos: Node.js 22 y pnpm (`corepack enable`).
+Requisitos: Node.js 22, pnpm (`corepack enable`) y [Docker](https://docs.docker.com/get-docker/) para la base de datos local.
 
 ```bash
 pnpm install
+pnpm supabase:start      # levanta Supabase local (la primera vez descarga las imágenes)
+cp .env.example .env.local
 pnpm dev
 ```
 
-La aplicación queda disponible en http://localhost:3000.
+Completá `.env.local` con los valores de `pnpm supabase:status`: `API_URL` en `NEXT_PUBLIC_SUPABASE_URL` y `PUBLISHABLE_KEY` en `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+
+La aplicación queda disponible en http://localhost:3000 y Supabase Studio en http://127.0.0.1:54323.
 
 | Script                              | Descripción                          |
 | ----------------------------------- | ------------------------------------ |
@@ -54,6 +58,24 @@ La aplicación queda disponible en http://localhost:3000.
 | `pnpm lint`                         | ESLint                               |
 | `pnpm typecheck`                    | Verificación de tipos con TypeScript |
 | `pnpm format` / `pnpm format:check` | Formateo con Prettier                |
+| `pnpm supabase:start`               | Levanta Supabase local               |
+| `pnpm supabase:stop`                | Detiene Supabase local               |
+| `pnpm supabase:status`              | URLs y claves de Supabase local      |
+| `pnpm db:reset`                     | Recrea la base local con migraciones |
+| `pnpm db:types`                     | Regenera los tipos de la base        |
+
+### Supabase
+
+El CLI de Supabase se instala como dependencia de desarrollo, así que no hace falta instalarlo aparte: se usa con `pnpm exec supabase <comando>` o con los scripts de arriba.
+
+- **Configuración:** `supabase/config.jsonc`.
+- **Migraciones:** `supabase/migrations/`. Para crear una nueva: `pnpm exec supabase migration new <nombre>`. Para aplicarlas desde cero en la base local: `pnpm db:reset`.
+- **Datos de prueba:** `supabase/seed.sql`, se cargan con `pnpm db:reset`.
+- **Tipos:** `src/lib/supabase/database.types.ts` se genera desde la base local. Después de cambiar el esquema, ejecutá `pnpm db:reset` y `pnpm db:types` y commiteá el archivo.
+- **Clientes** en `src/lib/supabase/`:
+  - `client.ts`: para componentes de cliente.
+  - `server.ts`: para Server Components, Server Functions y Route Handlers.
+  - `proxy.ts`: refresca la sesión en cada request desde `src/proxy.ts`.
 
 ### Estructura
 
@@ -65,4 +87,7 @@ src/
     ui/         Componentes de shadcn/ui
   config/       Configuración de la aplicación (navegación)
   lib/          Utilidades
+    supabase/   Clientes de Supabase y tipos generados
+  proxy.ts      Proxy de Next.js (refresco de sesión)
+supabase/       Configuración, migraciones y seed de Supabase
 ```
