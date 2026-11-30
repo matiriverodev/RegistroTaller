@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 import { MenuIcon, WrenchIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ function esRutaActiva(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
 
-export function AppHeader() {
+export function AppHeader({ children }: { children?: ReactNode }) {
   const pathname = usePathname();
 
   return (
@@ -78,6 +79,8 @@ export function AppHeader() {
             </Link>
           ))}
         </nav>
+
+        {children ? <div className="ml-auto">{children}</div> : null}
       </div>
     </header>
   );

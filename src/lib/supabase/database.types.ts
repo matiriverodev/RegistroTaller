@@ -34,16 +34,40 @@ export type Database = {
   };
   public: {
     Tables: {
-      [_ in never]: never;
+      perfiles: {
+        Row: {
+          activo: boolean;
+          creado_en: string;
+          id: string;
+          nombre: string;
+          rol: Database["public"]["Enums"]["rol_usuario"];
+        };
+        ComputedFields: never;
+        Insert: {
+          activo?: boolean;
+          creado_en?: string;
+          id: string;
+          nombre: string;
+          rol: Database["public"]["Enums"]["rol_usuario"];
+        };
+        Update: {
+          activo?: boolean;
+          creado_en?: string;
+          id?: string;
+          nombre?: string;
+          rol?: Database["public"]["Enums"]["rol_usuario"];
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      es_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
     };
     Enums: {
-      [_ in never]: never;
+      rol_usuario: "admin" | "recepcion" | "tecnico";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -173,6 +197,8 @@ export const Constants = {
     Enums: {},
   },
   public: {
-    Enums: {},
+    Enums: {
+      rol_usuario: ["admin", "recepcion", "tecnico"],
+    },
   },
 } as const;
