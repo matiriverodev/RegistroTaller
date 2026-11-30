@@ -4,7 +4,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
 import { supabasePublishableKey, supabaseUrl } from "./env";
 
-export async function updateSession(request: NextRequest) {
+export async function updateSession(request: NextRequest): Promise<{
+  response: NextResponse;
+  userId: string | null;
+}> {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(
@@ -32,7 +35,20 @@ export async function updateSession(request: NextRequest) {
   );
 
   // No agregar código entre createServerClient y getClaims: refresca el token si venció.
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims.sub ?? null;
 
-  return response;
+  // La sesión sola no alcanza: el usuario necesita un perfil activo.
+  // Sin esto, alguien con sesión pero sin perfil rebotaría entre / y /login.
+  if (userId) {
+    const { data: perfil } = await supabase
+      .from("perfiles")
+      .select("activo")
+      .eq("id", userId)
+      .maybeSingle();
+
+    return { response, userId: perfil?.activo ? userId : null };
+  }
+
+  return { response, userId };
 }
