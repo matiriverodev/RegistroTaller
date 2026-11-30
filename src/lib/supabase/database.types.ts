@@ -42,6 +42,7 @@ export type Database = {
           nombre: string;
           rol: Database["public"]["Enums"]["rol_usuario"];
         };
+        ComputedFields: never;
         Insert: {
           activo?: boolean;
           creado_en?: string;
@@ -63,10 +64,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      es_admin: {
-        Args: Record<PropertyKey, never>;
-        Returns: boolean;
-      };
+      es_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
     };
     Enums: {
       rol_usuario: "admin" | "recepcion" | "tecnico";
@@ -199,6 +197,8 @@ export const Constants = {
     Enums: {},
   },
   public: {
-    Enums: {},
+    Enums: {
+      rol_usuario: ["admin", "recepcion", "tecnico"],
+    },
   },
 } as const;
