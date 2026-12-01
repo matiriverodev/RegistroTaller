@@ -105,7 +105,7 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 
 ### Reparación y entrega
 
-- [ ] **10. Diagnóstico y presupuesto:** el técnico carga el diagnóstico y el presupuesto por ítems (cada cambio crea una versión nueva); recepción registra la respuesta del cliente.
+- [~] **10. Diagnóstico y presupuesto:** el técnico carga el diagnóstico y el presupuesto por ítems (cada cambio crea una versión nueva); recepción registra la respuesta del cliente. ([PR #10](https://github.com/matiriverodev/RegistroTaller/pull/10))
 - [ ] **11. Pruebas y entrega:** texto de pruebas obligatorio para pasar a "Lista para retirar"; registro de entrega.
 - [ ] **12. Historial del equipo:** todas las órdenes anteriores de un equipo, desde su ficha y desde la orden.
 - [ ] **13. Comprobantes:** ingreso y entrega imprimibles desde el navegador, con número de orden, equipo y accesorios.
@@ -118,7 +118,7 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 
 **Dónde está el estado:** esta lista de tareas (`[ ]`/`[~]`/`[x]` + link al PR) es la fuente de verdad. Cada tarea se hace en rama `devin/<nombre>`, PR chico a `main`, y el usuario mergea.
 
-**Tarea actual:** 9 tiene PR #9 abierto (`devin/detalle-orden`), pendiente de mergear. Siguiente: **tarea 10 (diagnóstico y presupuesto)** — el técnico carga diagnóstico y presupuesto por ítems vía RPC `crear_presupuesto`; recepción registra respuesta con `responder_presupuesto`. Después 11–13 y 14 (deploy). La 7 (fotos) sigue pendiente; puede hacerse en cualquier momento.
+**Tarea actual:** 10 tiene PR #10 abierto (`devin/presupuestos`), pendiente de mergear. Siguiente: **tarea 11 (pruebas y entrega)** — texto de pruebas obligatorio para pasar a "Lista para retirar" (la base ya lo valida) y registro de entrega. Después 12–13 y 14 (deploy). La 7 (fotos) sigue pendiente.
 
 **Usuarios de prueba** (seed, password `registro123`): `admin@registrotaller.local`, `recepcion@registrotaller.local`, `tecnico@registrotaller.local`. Extra: `tecnico3@registrotaller.local` / `clave12345`. Mailpit en `http://127.0.0.1:54324`, Studio en `54323`.
 
