@@ -48,6 +48,35 @@ export async function guardarDiagnostico(
   return {};
 }
 
+// El técnico (o admin) carga las pruebas realizadas en la orden.
+export async function guardarPruebas(
+  _estado: EstadoAccion,
+  formData: FormData,
+): Promise<EstadoAccion> {
+  const usuario = await requireUsuario();
+  if (usuario.rol !== "tecnico" && usuario.rol !== "admin") {
+    return { error: "Solo un técnico puede cargar las pruebas." };
+  }
+
+  const ordenId = texto(formData, "orden_id");
+  if (!ordenId) {
+    return { error: "Falta la orden." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("ordenes")
+    .update({ pruebas: texto(formData, "pruebas") || null })
+    .eq("id", ordenId);
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  revalidatePath(`/ordenes/${ordenId}`);
+  return {};
+}
+
 // El técnico (o admin) crea una nueva versión del presupuesto con sus ítems.
 export async function crearPresupuesto(
   _estado: EstadoAccion,
