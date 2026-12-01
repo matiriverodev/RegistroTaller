@@ -1,0 +1,346 @@
+-- Tests del esquema del negocio: permisos por rol (RLS) y reglas de estados.
+-- Se corren con `pnpm db:test`. Todo se revierte al final.
+
+begin;
+
+create extension if not exists pgtap with schema extensions;
+
+select plan(43);
+
+-- Usuarios de prueba.
+insert into auth.users (id, email) values
+  ('a0000000-0000-4000-8000-000000000001', 'admin@test.local'),
+  ('a0000000-0000-4000-8000-000000000002', 'recepcion@test.local'),
+  ('a0000000-0000-4000-8000-000000000003', 'tecnico@test.local'),
+  ('a0000000-0000-4000-8000-000000000004', 'inactivo@test.local');
+
+insert into public.perfiles (id, nombre, rol, activo) values
+  ('a0000000-0000-4000-8000-000000000001', 'Admin Test', 'admin', true),
+  ('a0000000-0000-4000-8000-000000000002', 'Recepción Test', 'recepcion', true),
+  ('a0000000-0000-4000-8000-000000000003', 'Técnico Test', 'tecnico', true),
+  ('a0000000-0000-4000-8000-000000000004', 'Inactivo Test', 'recepcion', false);
+
+-- ---------------------------------------------------------------------------
+-- Sin sesión o con perfil inactivo
+-- ---------------------------------------------------------------------------
+
+set local role anon;
+
+select throws_ok(
+  'select * from public.ordenes',
+  '42501', null,
+  'anon no puede leer órdenes'
+);
+
+select throws_ok(
+  $$select public.cambiar_estado_orden(gen_random_uuid(), 'en_diagnostico')$$,
+  '42501', null,
+  'anon no puede cambiar estados'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-000000000004"}', true);
+
+select is((select count(*)::int from public.ordenes), 0, 'un perfil inactivo no ve órdenes');
+
+select throws_ok(
+  $$insert into public.clientes (nombre, telefono) values ('X', '1')$$,
+  '42501', null,
+  'un perfil inactivo no puede crear clientes'
+);
+
+-- ---------------------------------------------------------------------------
+-- Ingreso
+-- ---------------------------------------------------------------------------
+
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-000000000003"}', true);
+
+select throws_ok(
+  $$insert into public.clientes (nombre, telefono) values ('Cliente Técnico', '999')$$,
+  '42501', null,
+  'un técnico no puede crear clientes'
+);
+
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-000000000002"}', true);
+
+select lives_ok(
+  $$insert into public.clientes (nombre, telefono) values ('Cliente Test', '000-test')$$,
+  'recepción crea un cliente'
+);
+
+select lives_ok(
+  $$insert into public.equipos (cliente_id, tipo, marca)
+    select id, 'Notebook', 'Test' from public.clientes where telefono = '000-test'$$,
+  'recepción crea un equipo'
+);
+
+select matches(
+  (select codigo_interno from public.equipos where marca = 'Test'),
+  '^EQ-[0-9]{6,}$',
+  'la base genera el código interno del equipo'
+);
+
+select throws_ok(
+  $$update public.equipos set codigo_interno = 'EQ-X' where marca = 'Test'$$,
+  '42501', null,
+  'el código interno no se puede editar'
+);
+
+select lives_ok(
+  $$insert into public.ordenes (equipo_id, cliente_id, falla_reportada)
+    select e.id, e.cliente_id, f.falla
+    from public.equipos e, (values ('Falla A'), ('Falla B'), ('Falla C')) as f (falla)
+    where e.marca = 'Test'$$,
+  'recepción crea órdenes'
+);
+
+select throws_ok(
+  $$insert into public.ordenes (equipo_id, cliente_id, falla_reportada)
+    select e.id, c.id, 'Falla cruzada'
+    from public.equipos e, public.clientes c
+    where e.marca = 'Test' and c.id <> e.cliente_id
+    limit 1$$,
+  'P0001', null,
+  'el equipo tiene que ser del cliente de la orden'
+);
+
+select is(
+  (select array_agg(estado::text) from public.ordenes where falla_reportada like 'Falla _'),
+  array['recibida', 'recibida', 'recibida'],
+  'las órdenes nuevas quedan en "recibida"'
+);
+
+select is(
+  (select max(numero) - min(numero) from public.ordenes where falla_reportada like 'Falla _'),
+  2::bigint,
+  'el número de orden es correlativo'
+);
+
+select is(
+  (select count(*)::int from public.historial_estados h
+   join public.ordenes o on o.id = h.orden_id
+   where o.falla_reportada = 'Falla A' and h.estado_anterior is null and h.estado_nuevo = 'recibida'
+     and h.usuario_id = 'a0000000-0000-4000-8000-000000000002'),
+  1,
+  'la creación queda en el historial con el usuario'
+);
+
+-- ---------------------------------------------------------------------------
+-- Cambios de estado y edición por rol
+-- ---------------------------------------------------------------------------
+
+select throws_ok(
+  $$update public.ordenes set estado = 'entregada' where falla_reportada = 'Falla A'$$,
+  '42501', null,
+  'el estado no se puede cambiar con un UPDATE directo'
+);
+
+select throws_ok(
+  $$select public.cambiar_estado_orden((select id from public.ordenes where falla_reportada = 'Falla A'), 'en_diagnostico')$$,
+  '42501', null,
+  'recepción no puede pasar a diagnóstico'
+);
+
+select throws_ok(
+  $$select public.cambiar_estado_orden((select id from public.ordenes where falla_reportada = 'Falla A'), 'entregada')$$,
+  'P0001', null,
+  'no se puede saltear estados'
+);
+
+select throws_ok(
+  $$select public.cambiar_estado_orden((select id from public.ordenes where falla_reportada = 'Falla A'), 'devuelta_sin_reparar')$$,
+  'P0001', null,
+  'una orden recibida no se puede devolver sin reparar'
+);
+
+select throws_ok(
+  $$update public.ordenes set diagnostico = 'X' where falla_reportada = 'Falla A'$$,
+  '42501', null,
+  'recepción no puede cargar el diagnóstico'
+);
+
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-000000000003"}', true);
+
+select lives_ok(
+  $$select public.cambiar_estado_orden((select id from public.ordenes where falla_reportada = 'Falla A'), 'en_diagnostico', 'Empiezo')$$,
+  'el técnico pasa la orden a diagnóstico'
+);
+
+select is(
+  (select h.nota from public.historial_estados h
+   join public.ordenes o on o.id = h.orden_id
+   where o.falla_reportada = 'Falla A' and h.estado_nuevo = 'en_diagnostico'),
+  'Empiezo',
+  'el historial guarda la nota del cambio'
+);
+
+select throws_ok(
+  $$update public.ordenes set falla_reportada = 'Otra' where falla_reportada = 'Falla A'$$,
+  '42501', null,
+  'el técnico no puede modificar los datos de ingreso'
+);
+
+select lives_ok(
+  $$update public.ordenes set diagnostico = 'Placa dañada' where falla_reportada = 'Falla A'$$,
+  'el técnico carga el diagnóstico'
+);
+
+select throws_ok(
+  $$select public.cambiar_estado_orden((select id from public.ordenes where falla_reportada = 'Falla A'), 'esperando_aprobacion')$$,
+  'P0001', null,
+  'no se pide aprobación sin presupuesto'
+);
+
+-- ---------------------------------------------------------------------------
+-- Presupuestos
+-- ---------------------------------------------------------------------------
+
+select throws_ok(
+  $$insert into public.presupuestos (orden_id, version)
+    select id, 1 from public.ordenes where falla_reportada = 'Falla A'$$,
+  '42501', null,
+  'los presupuestos no se insertan directamente'
+);
+
+select lives_ok(
+  $$select public.crear_presupuesto(
+      (select id from public.ordenes where falla_reportada = 'Falla A'),
+      '[{"tipo": "repuesto", "descripcion": "Placa", "cantidad": 2, "precio_unitario": 1000.50},
+        {"tipo": "mano_de_obra", "descripcion": "Cambio", "cantidad": 1, "precio_unitario": 500}]'
+    )$$,
+  'el técnico crea un presupuesto'
+);
+
+select is(
+  (select p.total from public.presupuestos p
+   join public.ordenes o on o.id = p.orden_id
+   where o.falla_reportada = 'Falla A' and p.version = 1),
+  2501.00::numeric,
+  'el total suma los ítems'
+);
+
+select lives_ok(
+  $$select public.cambiar_estado_orden((select id from public.ordenes where falla_reportada = 'Falla A'), 'esperando_aprobacion')$$,
+  'con presupuesto se pide aprobación'
+);
+
+select throws_ok(
+  $$select public.responder_presupuesto(
+      (select p.id from public.presupuestos p join public.ordenes o on o.id = p.orden_id
+       where o.falla_reportada = 'Falla A' and p.version = 1),
+      'aprobado')$$,
+  '42501', null,
+  'el técnico no registra la respuesta del cliente'
+);
+
+select lives_ok(
+  $$select public.crear_presupuesto(
+      (select id from public.ordenes where falla_reportada = 'Falla A'),
+      '[{"tipo": "repuesto", "descripcion": "Placa", "cantidad": 1, "precio_unitario": 1800}]'
+    )$$,
+  'un cambio de presupuesto crea una versión nueva'
+);
+
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-000000000002"}', true);
+
+select throws_ok(
+  $$select public.crear_presupuesto(
+      (select id from public.ordenes where falla_reportada = 'Falla A'),
+      '[{"tipo": "repuesto", "descripcion": "X", "cantidad": 1, "precio_unitario": 1}]'
+    )$$,
+  '42501', null,
+  'recepción no crea presupuestos'
+);
+
+select throws_ok(
+  $$select public.responder_presupuesto(
+      (select p.id from public.presupuestos p join public.ordenes o on o.id = p.orden_id
+       where o.falla_reportada = 'Falla A' and p.version = 1),
+      'aprobado')$$,
+  'P0001', null,
+  'solo se responde la última versión'
+);
+
+select lives_ok(
+  $$select public.responder_presupuesto(
+      (select p.id from public.presupuestos p join public.ordenes o on o.id = p.orden_id
+       where o.falla_reportada = 'Falla A' and p.version = 2),
+      'aprobado', 'Aprobó por teléfono')$$,
+  'recepción registra la aprobación'
+);
+
+select is(
+  (select estado::text from public.ordenes where falla_reportada = 'Falla A'),
+  'en_reparacion',
+  'al aprobar, la orden pasa a reparación'
+);
+
+-- ---------------------------------------------------------------------------
+-- Pruebas, entrega y orden cerrada
+-- ---------------------------------------------------------------------------
+
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-000000000003"}', true);
+
+select throws_ok(
+  $$select public.cambiar_estado_orden((select id from public.ordenes where falla_reportada = 'Falla A'), 'lista_para_retirar')$$,
+  'P0001', null,
+  'sin pruebas no pasa a "Lista para retirar"'
+);
+
+select lives_ok(
+  $$update public.ordenes set pruebas = 'Enciende y carga' where falla_reportada = 'Falla A';
+    select public.cambiar_estado_orden((select id from public.ordenes where falla_reportada = 'Falla A'), 'lista_para_retirar')$$,
+  'con pruebas pasa a "Lista para retirar"'
+);
+
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-000000000002"}', true);
+
+select lives_ok(
+  $$select public.cambiar_estado_orden((select id from public.ordenes where falla_reportada = 'Falla A'), 'entregada')$$,
+  'recepción entrega la orden'
+);
+
+select isnt(
+  (select retirada_en from public.ordenes where falla_reportada = 'Falla A'),
+  null,
+  'la entrega registra la fecha de retiro'
+);
+
+select throws_ok(
+  $$update public.ordenes set accesorios = 'Cargador' where falla_reportada = 'Falla A'$$,
+  'P0001', null,
+  'una orden cerrada no se puede modificar'
+);
+
+-- ---------------------------------------------------------------------------
+-- Administrador y borrados
+-- ---------------------------------------------------------------------------
+
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-000000000001"}', true);
+
+select lives_ok(
+  $$select public.cambiar_estado_orden((select id from public.ordenes where falla_reportada = 'Falla B'), 'en_diagnostico')$$,
+  'el administrador puede hacer transiciones de técnico'
+);
+
+select throws_ok(
+  $$delete from public.ordenes where falla_reportada = 'Falla C'$$,
+  '42501', null,
+  'nadie borra órdenes'
+);
+
+select throws_ok(
+  $$delete from public.clientes where telefono = '000-test'$$,
+  '23503', null,
+  'no se borra un cliente con órdenes'
+);
+
+select throws_ok(
+  $$delete from public.historial_estados$$,
+  '42501', null,
+  'nadie borra el historial'
+);
+
+select * from finish();
+
+rollback;

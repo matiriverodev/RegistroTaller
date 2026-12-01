@@ -34,6 +34,239 @@ export type Database = {
   };
   public: {
     Tables: {
+      clientes: {
+        Row: {
+          actualizado_en: string;
+          creado_en: string;
+          email: string | null;
+          id: string;
+          nombre: string;
+          telefono: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actualizado_en?: string;
+          creado_en?: string;
+          email?: string | null;
+          id?: string;
+          nombre: string;
+          telefono: string;
+        };
+        Update: {
+          actualizado_en?: string;
+          creado_en?: string;
+          email?: string | null;
+          id?: string;
+          nombre?: string;
+          telefono?: string;
+        };
+        Relationships: [];
+      };
+      equipos: {
+        Row: {
+          actualizado_en: string;
+          cliente_id: string;
+          codigo_interno: string;
+          creado_en: string;
+          id: string;
+          marca: string | null;
+          modelo: string | null;
+          numero_serie: string | null;
+          tipo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actualizado_en?: string;
+          cliente_id: string;
+          codigo_interno?: string;
+          creado_en?: string;
+          id?: string;
+          marca?: string | null;
+          modelo?: string | null;
+          numero_serie?: string | null;
+          tipo: string;
+        };
+        Update: {
+          actualizado_en?: string;
+          cliente_id?: string;
+          codigo_interno?: string;
+          creado_en?: string;
+          id?: string;
+          marca?: string | null;
+          modelo?: string | null;
+          numero_serie?: string | null;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "equipos_cliente_id_fkey";
+            columns: ["cliente_id"];
+            isOneToOne: false;
+            referencedRelation: "clientes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      historial_estados: {
+        Row: {
+          estado_anterior: Database["public"]["Enums"]["estado_orden"] | null;
+          estado_nuevo: Database["public"]["Enums"]["estado_orden"];
+          fecha: string;
+          id: number;
+          nota: string | null;
+          orden_id: string;
+          usuario_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          estado_anterior?: Database["public"]["Enums"]["estado_orden"] | null;
+          estado_nuevo: Database["public"]["Enums"]["estado_orden"];
+          fecha?: string;
+          id?: never;
+          nota?: string | null;
+          orden_id: string;
+          usuario_id?: string | null;
+        };
+        Update: {
+          estado_anterior?: Database["public"]["Enums"]["estado_orden"] | null;
+          estado_nuevo?: Database["public"]["Enums"]["estado_orden"];
+          fecha?: string;
+          id?: never;
+          nota?: string | null;
+          orden_id?: string;
+          usuario_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "historial_estados_orden_id_fkey";
+            columns: ["orden_id"];
+            isOneToOne: false;
+            referencedRelation: "ordenes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "historial_estados_usuario_id_fkey";
+            columns: ["usuario_id"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      orden_fotos: {
+        Row: {
+          creado_en: string;
+          creado_por: string | null;
+          id: string;
+          orden_id: string;
+          ruta: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          creado_en?: string;
+          creado_por?: string | null;
+          id?: string;
+          orden_id: string;
+          ruta: string;
+        };
+        Update: {
+          creado_en?: string;
+          creado_por?: string | null;
+          id?: string;
+          orden_id?: string;
+          ruta?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "orden_fotos_creado_por_fkey";
+            columns: ["creado_por"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "orden_fotos_orden_id_fkey";
+            columns: ["orden_id"];
+            isOneToOne: false;
+            referencedRelation: "ordenes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ordenes: {
+        Row: {
+          accesorios: string;
+          actualizado_en: string;
+          cliente_id: string;
+          creado_en: string;
+          creado_por: string | null;
+          diagnostico: string | null;
+          equipo_id: string;
+          estado: Database["public"]["Enums"]["estado_orden"];
+          estado_fisico: string;
+          falla_reportada: string;
+          id: string;
+          numero: number;
+          pruebas: string | null;
+          retirada_en: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          accesorios?: string;
+          actualizado_en?: string;
+          cliente_id: string;
+          creado_en?: string;
+          creado_por?: string | null;
+          diagnostico?: string | null;
+          equipo_id: string;
+          estado?: Database["public"]["Enums"]["estado_orden"];
+          estado_fisico?: string;
+          falla_reportada: string;
+          id?: string;
+          numero?: never;
+          pruebas?: string | null;
+          retirada_en?: string | null;
+        };
+        Update: {
+          accesorios?: string;
+          actualizado_en?: string;
+          cliente_id?: string;
+          creado_en?: string;
+          creado_por?: string | null;
+          diagnostico?: string | null;
+          equipo_id?: string;
+          estado?: Database["public"]["Enums"]["estado_orden"];
+          estado_fisico?: string;
+          falla_reportada?: string;
+          id?: string;
+          numero?: never;
+          pruebas?: string | null;
+          retirada_en?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ordenes_cliente_id_fkey";
+            columns: ["cliente_id"];
+            isOneToOne: false;
+            referencedRelation: "clientes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ordenes_creado_por_fkey";
+            columns: ["creado_por"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ordenes_equipo_id_fkey";
+            columns: ["equipo_id"];
+            isOneToOne: false;
+            referencedRelation: "equipos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       perfiles: {
         Row: {
           activo: boolean;
@@ -59,15 +292,172 @@ export type Database = {
         };
         Relationships: [];
       };
+      presupuesto_items: {
+        Row: {
+          cantidad: number;
+          descripcion: string;
+          id: string;
+          precio_unitario: number;
+          presupuesto_id: string;
+          subtotal: number | null;
+          tipo: Database["public"]["Enums"]["tipo_item_presupuesto"];
+        };
+        ComputedFields: never;
+        Insert: {
+          cantidad: number;
+          descripcion: string;
+          id?: string;
+          precio_unitario: number;
+          presupuesto_id: string;
+          subtotal?: never;
+          tipo: Database["public"]["Enums"]["tipo_item_presupuesto"];
+        };
+        Update: {
+          cantidad?: number;
+          descripcion?: string;
+          id?: string;
+          precio_unitario?: number;
+          presupuesto_id?: string;
+          subtotal?: never;
+          tipo?: Database["public"]["Enums"]["tipo_item_presupuesto"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "presupuesto_items_presupuesto_id_fkey";
+            columns: ["presupuesto_id"];
+            isOneToOne: false;
+            referencedRelation: "presupuestos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      presupuestos: {
+        Row: {
+          creado_en: string;
+          creado_por: string | null;
+          id: string;
+          orden_id: string;
+          respondido_en: string | null;
+          respondido_por: string | null;
+          respuesta: Database["public"]["Enums"]["respuesta_presupuesto"];
+          total: number;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          creado_en?: string;
+          creado_por?: string | null;
+          id?: string;
+          orden_id: string;
+          respondido_en?: string | null;
+          respondido_por?: string | null;
+          respuesta?: Database["public"]["Enums"]["respuesta_presupuesto"];
+          total?: number;
+          version: number;
+        };
+        Update: {
+          creado_en?: string;
+          creado_por?: string | null;
+          id?: string;
+          orden_id?: string;
+          respondido_en?: string | null;
+          respondido_por?: string | null;
+          respuesta?: Database["public"]["Enums"]["respuesta_presupuesto"];
+          total?: number;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "presupuestos_creado_por_fkey";
+            columns: ["creado_por"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "presupuestos_orden_id_fkey";
+            columns: ["orden_id"];
+            isOneToOne: false;
+            referencedRelation: "ordenes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "presupuestos_respondido_por_fkey";
+            columns: ["respondido_por"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      transiciones_estado: {
+        Row: {
+          desde: Database["public"]["Enums"]["estado_orden"];
+          hacia: Database["public"]["Enums"]["estado_orden"];
+          rol: Database["public"]["Enums"]["rol_usuario"];
+        };
+        ComputedFields: never;
+        Insert: {
+          desde: Database["public"]["Enums"]["estado_orden"];
+          hacia: Database["public"]["Enums"]["estado_orden"];
+          rol: Database["public"]["Enums"]["rol_usuario"];
+        };
+        Update: {
+          desde?: Database["public"]["Enums"]["estado_orden"];
+          hacia?: Database["public"]["Enums"]["estado_orden"];
+          rol?: Database["public"]["Enums"]["rol_usuario"];
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
+      cambiar_estado_orden: {
+        Args: {
+          p_estado: Database["public"]["Enums"]["estado_orden"];
+          p_nota?: string;
+          p_orden_id: string;
+        };
+        Returns: undefined;
+      };
+      crear_presupuesto: {
+        Args: { p_items: Json; p_orden_id: string };
+        Returns: string;
+      };
       es_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      es_personal: { Args: Record<PropertyKey, never>; Returns: boolean };
+      generar_codigo_interno: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      responder_presupuesto: {
+        Args: {
+          p_nota?: string;
+          p_presupuesto_id: string;
+          p_respuesta: Database["public"]["Enums"]["respuesta_presupuesto"];
+        };
+        Returns: undefined;
+      };
+      tiene_rol: {
+        Args: { roles: Database["public"]["Enums"]["rol_usuario"][] };
+        Returns: boolean;
+      };
     };
     Enums: {
+      estado_orden:
+        | "recibida"
+        | "en_diagnostico"
+        | "esperando_aprobacion"
+        | "en_reparacion"
+        | "esperando_repuesto"
+        | "lista_para_retirar"
+        | "entregada"
+        | "devuelta_sin_reparar";
+      respuesta_presupuesto: "pendiente" | "aprobado" | "rechazado";
       rol_usuario: "admin" | "recepcion" | "tecnico";
+      tipo_item_presupuesto: "repuesto" | "mano_de_obra";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -198,7 +588,19 @@ export const Constants = {
   },
   public: {
     Enums: {
+      estado_orden: [
+        "recibida",
+        "en_diagnostico",
+        "esperando_aprobacion",
+        "en_reparacion",
+        "esperando_repuesto",
+        "lista_para_retirar",
+        "entregada",
+        "devuelta_sin_reparar",
+      ],
+      respuesta_presupuesto: ["pendiente", "aprobado", "rechazado"],
       rol_usuario: ["admin", "recepcion", "tecnico"],
+      tipo_item_presupuesto: ["repuesto", "mano_de_obra"],
     },
   },
 } as const;

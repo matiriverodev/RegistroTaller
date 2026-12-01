@@ -62,6 +62,7 @@ La aplicación queda disponible en http://localhost:3000 y Supabase Studio en ht
 | `pnpm supabase:stop`                | Detiene Supabase local               |
 | `pnpm supabase:status`              | URLs y claves de Supabase local      |
 | `pnpm db:reset`                     | Recrea la base local con migraciones |
+| `pnpm db:test`                      | Tests de la base (pgTAP)             |
 | `pnpm db:types`                     | Regenera los tipos de la base        |
 
 ### Supabase
@@ -70,7 +71,8 @@ El CLI de Supabase se instala como dependencia de desarrollo, así que no hace f
 
 - **Configuración:** `supabase/config.jsonc`.
 - **Migraciones:** `supabase/migrations/`. Para crear una nueva: `pnpm exec supabase migration new <nombre>`. Para aplicarlas desde cero en la base local: `pnpm db:reset`.
-- **Datos de prueba:** `supabase/seed.sql`, se cargan con `pnpm db:reset`.
+- **Datos de prueba:** `supabase/seed.sql`, se cargan con `pnpm db:reset`. Incluye tres usuarios, todos con la contraseña `registro123`: `admin@registrotaller.local`, `recepcion@registrotaller.local` y `tecnico@registrotaller.local`, más clientes, equipos y órdenes de ejemplo.
+- **Tests:** `supabase/tests/database/`, con [pgTAP](https://pgtap.org). Verifican los permisos por rol y las reglas de estados. Se corren con `pnpm db:test` (Supabase local tiene que estar levantado).
 - **Tipos:** `src/lib/supabase/database.types.ts` se genera desde la base local. Después de cambiar el esquema, ejecutá `pnpm db:reset` y `pnpm db:types` y commiteá el archivo.
 - **Clientes** en `src/lib/supabase/`:
   - `client.ts`: para componentes de cliente.
