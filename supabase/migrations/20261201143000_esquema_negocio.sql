@@ -214,6 +214,28 @@ begin
 end;
 $$;
 
+-- El equipo de la orden tiene que pertenecer al cliente de la orden. Solo se valida al cargar
+-- o corregir esos datos, así un cambio de dueño posterior del equipo no afecta órdenes viejas.
+create function public.validar_cliente_equipo()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if not exists (
+    select 1 from public.equipos
+    where id = new.equipo_id and cliente_id = new.cliente_id
+  ) then
+    raise exception 'El equipo no pertenece al cliente de la orden';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger ordenes_validar_cliente_equipo
+  before insert or update of equipo_id, cliente_id on public.ordenes
+  for each row execute function public.validar_cliente_equipo();
+
 create trigger ordenes_validar_edicion
   before update on public.ordenes
   for each row execute function public.validar_edicion_orden();
@@ -527,6 +549,7 @@ grant execute on function public.responder_presupuesto(uuid, public.respuesta_pr
 
 -- Las funciones de trigger no se llaman directamente.
 revoke all on function public.validar_edicion_orden() from public, anon, authenticated;
+revoke all on function public.validar_cliente_equipo() from public, anon, authenticated;
 revoke all on function public.registrar_historial_estado() from public, anon, authenticated;
 revoke all on function public.actualizar_timestamp() from public, anon, authenticated;
 

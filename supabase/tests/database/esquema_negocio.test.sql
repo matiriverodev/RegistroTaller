@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(42);
+select plan(43);
 
 -- Usuarios de prueba.
 insert into auth.users (id, email) values
@@ -92,6 +92,16 @@ select lives_ok(
     from public.equipos e, (values ('Falla A'), ('Falla B'), ('Falla C')) as f (falla)
     where e.marca = 'Test'$$,
   'recepción crea órdenes'
+);
+
+select throws_ok(
+  $$insert into public.ordenes (equipo_id, cliente_id, falla_reportada)
+    select e.id, c.id, 'Falla cruzada'
+    from public.equipos e, public.clientes c
+    where e.marca = 'Test' and c.id <> e.cliente_id
+    limit 1$$,
+  'P0001', null,
+  'el equipo tiene que ser del cliente de la orden'
 );
 
 select is(
