@@ -99,16 +99,16 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 ### Flujo principal
 
 - [x] **6. Ingreso de orden:** buscar o crear cliente y equipo; cargar falla, accesorios y estado físico. ([PR #7](https://github.com/matiriverodev/RegistroTaller/pull/7))
-- [~] **7. Fotos de ingreso:** subida opcional a Supabase Storage y vista en la orden. ([PR #14](https://github.com/matiriverodev/RegistroTaller/pull/14))
+- [x] **7. Fotos de ingreso:** subida opcional a Supabase Storage y vista en la orden. ([PR #14](https://github.com/matiriverodev/RegistroTaller/pull/14))
 - [x] **8. Listado y búsqueda:** filtro por estado; búsqueda por número de orden, serie o código interno, nombre o teléfono. ([PR #8](https://github.com/matiriverodev/RegistroTaller/pull/8))
-- [~] **9. Detalle de orden:** datos, acciones de estado según rol y reglas, línea de tiempo. ([PR #9](https://github.com/matiriverodev/RegistroTaller/pull/9))
+- [x] **9. Detalle de orden:** datos, acciones de estado según rol y reglas, línea de tiempo. ([PR #9](https://github.com/matiriverodev/RegistroTaller/pull/9))
 
 ### Reparación y entrega
 
-- [~] **10. Diagnóstico y presupuesto:** el técnico carga el diagnóstico y el presupuesto por ítems (cada cambio crea una versión nueva); recepción registra la respuesta del cliente. ([PR #10](https://github.com/matiriverodev/RegistroTaller/pull/10))
-- [~] **11. Pruebas y entrega:** texto de pruebas obligatorio para pasar a "Lista para retirar"; registro de entrega. ([PR #11](https://github.com/matiriverodev/RegistroTaller/pull/11))
-- [~] **12. Historial del equipo:** todas las órdenes anteriores de un equipo, desde su ficha y desde la orden. ([PR #12](https://github.com/matiriverodev/RegistroTaller/pull/12))
-- [~] **13. Comprobantes:** ingreso y entrega imprimibles desde el navegador, con número de orden, equipo y accesorios. ([PR #13](https://github.com/matiriverodev/RegistroTaller/pull/13))
+- [x] **10. Diagnóstico y presupuesto:** el técnico carga el diagnóstico y el presupuesto por ítems (cada cambio crea una versión nueva); recepción registra la respuesta del cliente. ([PR #10](https://github.com/matiriverodev/RegistroTaller/pull/10))
+- [x] **11. Pruebas y entrega:** texto de pruebas obligatorio para pasar a "Lista para retirar"; registro de entrega. ([PR #11](https://github.com/matiriverodev/RegistroTaller/pull/11))
+- [x] **12. Historial del equipo:** todas las órdenes anteriores de un equipo, desde su ficha y desde la orden. ([PR #12](https://github.com/matiriverodev/RegistroTaller/pull/12))
+- [x] **13. Comprobantes:** ingreso y entrega imprimibles desde el navegador, con número de orden, equipo y accesorios. ([PR #13](https://github.com/matiriverodev/RegistroTaller/pull/13))
 
 ### Despliegue
 
@@ -118,7 +118,7 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 
 **Dónde está el estado:** esta lista de tareas (`[ ]`/`[~]`/`[x]` + link al PR) es la fuente de verdad. Cada tarea se hace en rama `devin/<nombre>`, PR chico a `main`, y el usuario mergea.
 
-**Tarea actual:** 7 tiene PR #14 abierto (`devin/fotos`), pendiente de mergear. Queda solo **14 (deploy a Vercel + Supabase remoto)** — es la última tarea del MVP.
+**Tarea actual:** todas las tareas de funcionalidad están completas y mergeadas. Queda solo **14 (deploy a Vercel + Supabase remoto)** — es la última tarea del MVP.
 
 **Usuarios de prueba** (seed, password `registro123`): `admin@registrotaller.local`, `recepcion@registrotaller.local`, `tecnico@registrotaller.local`. Extra: `tecnico3@registrotaller.local` / `clave12345`. Mailpit en `http://127.0.0.1:54324`, Studio en `54323`.
 
