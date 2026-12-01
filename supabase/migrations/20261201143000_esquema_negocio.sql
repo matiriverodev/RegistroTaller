@@ -484,7 +484,7 @@ begin
     raise exception 'La respuesta tiene que ser "aprobado" o "rechazado"';
   end if;
 
-  select * into v_presupuesto from public.presupuestos where id = p_presupuesto_id;
+  select * into v_presupuesto from public.presupuestos where id = p_presupuesto_id for update;
   if not found then
     raise exception 'El presupuesto no existe' using errcode = 'P0002';
   end if;
