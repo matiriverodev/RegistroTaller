@@ -98,7 +98,7 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 
 ### Flujo principal
 
-- [ ] **6. Ingreso de orden:** buscar o crear cliente y equipo; cargar falla, accesorios y estado físico.
+- [x] **6. Ingreso de orden:** buscar o crear cliente y equipo; cargar falla, accesorios y estado físico. ([PR #7](https://github.com/matiriverodev/RegistroTaller/pull/7))
 - [ ] **7. Fotos de ingreso:** subida opcional a Supabase Storage y vista en la orden.
 - [ ] **8. Listado y búsqueda:** filtro por estado; búsqueda por número de orden, serie o código interno, nombre o teléfono.
 - [ ] **9. Detalle de orden:** datos, acciones de estado según rol y reglas, línea de tiempo.
