@@ -94,7 +94,7 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 - [x] **2. Conexión a Supabase:** CLI, migraciones versionadas en el repositorio, tipos generados, clientes con `@supabase/ssr`. ([PR #2](https://github.com/matiriverodev/RegistroTaller/pull/2))
 - [x] **3. Acceso:** login con email y contraseña, protección de rutas, perfil con rol, cierre de sesión. ([PR #3](https://github.com/matiriverodev/RegistroTaller/pull/3))
 - [ ] **4. Personal (admin):** invitar por email, asignar o cambiar rol, desactivar usuarios.
-- [~] **5. Esquema y seguridad:** tablas, numeración de órdenes, trigger de historial, políticas RLS por rol.
+- [x] **5. Esquema y seguridad:** tablas, numeración de órdenes, trigger de historial, políticas RLS por rol. ([PR #4](https://github.com/matiriverodev/RegistroTaller/pull/4))
 
 ### Flujo principal
 
