@@ -32,7 +32,7 @@ import { Separator } from "@/components/ui/separator";
 type OrdenDetalle = Tables<"ordenes"> & {
   equipos: Pick<
     Tables<"equipos">,
-    "tipo" | "marca" | "modelo" | "numero_serie" | "codigo_interno"
+    "id" | "tipo" | "marca" | "modelo" | "numero_serie" | "codigo_interno"
   > | null;
   clientes: Pick<Tables<"clientes">, "nombre" | "telefono" | "email"> | null;
 };
@@ -119,7 +119,7 @@ export default async function OrdenDetallePage({
   const { data: orden } = await supabase
     .from("ordenes")
     .select(
-      "*, equipos(tipo, marca, modelo, numero_serie, codigo_interno), clientes(nombre, telefono, email)",
+      "*, equipos(id, tipo, marca, modelo, numero_serie, codigo_interno), clientes(nombre, telefono, email)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -146,6 +146,15 @@ export default async function OrdenDetallePage({
     )
     .eq("orden_id", orden.id)
     .order("version", { ascending: false });
+
+  const { data: otrasOrdenes } = orden.equipo_id
+    ? await supabase
+        .from("ordenes")
+        .select("id, numero, estado, creado_en")
+        .eq("equipo_id", orden.equipo_id)
+        .neq("id", orden.id)
+        .order("numero", { ascending: false })
+    : { data: null };
 
   const eventos = (historial ?? []) as unknown as EventoHistorial[];
   const listaPresupuestos = (presupuestos ??
@@ -221,6 +230,16 @@ export default async function OrdenDetallePage({
             {orden.equipos?.numero_serie ? (
               <p className="text-muted-foreground">
                 Serie: {orden.equipos.numero_serie}
+              </p>
+            ) : null}
+            {orden.equipos ? (
+              <p>
+                <Link
+                  href={`/equipos/${orden.equipos.id}`}
+                  className="text-sm text-primary underline-offset-4 hover:underline"
+                >
+                  Ver historial del equipo
+                </Link>
               </p>
             ) : null}
           </CardContent>
@@ -382,6 +401,35 @@ export default async function OrdenDetallePage({
                 variante: varianteEstado(t.hacia),
               }))}
             />
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {otrasOrdenes && otrasOrdenes.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Otras órdenes de este equipo</CardTitle>
+            <CardDescription>
+              Reparaciones anteriores del mismo equipo.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            {otrasOrdenes.map((otra) => (
+              <div key={otra.id} className="flex items-center gap-3 text-sm">
+                <Link
+                  href={`/ordenes/${otra.id}`}
+                  className="font-mono underline-offset-4 hover:underline"
+                >
+                  {String(otra.numero).padStart(6, "0")}
+                </Link>
+                <Badge variant={varianteEstado(otra.estado)}>
+                  {etiquetaEstado(otra.estado)}
+                </Badge>
+                <span className="text-muted-foreground">
+                  {new Date(otra.creado_en).toLocaleDateString("es-AR")}
+                </span>
+              </div>
+            ))}
           </CardContent>
         </Card>
       ) : null}
