@@ -6,6 +6,10 @@ import { ArrowLeftIcon } from "lucide-react";
 import { AccionesEstado } from "@/app/(app)/ordenes/[id]/acciones-estado";
 import { CampoTextoEditor } from "@/app/(app)/ordenes/[id]/campo-texto-editor";
 import { DiagnosticoEditor } from "@/app/(app)/ordenes/[id]/diagnostico-editor";
+import {
+  FotosOrden,
+  type FotoOrden,
+} from "@/app/(app)/ordenes/[id]/fotos-orden";
 import { PresupuestoForm } from "@/app/(app)/ordenes/[id]/presupuesto-form";
 import { ResponderPresupuesto } from "@/app/(app)/ordenes/[id]/responder-presupuesto";
 import { requireUsuario } from "@/lib/auth";
@@ -155,6 +159,27 @@ export default async function OrdenDetallePage({
         .neq("id", orden.id)
         .order("numero", { ascending: false })
     : { data: null };
+
+  const { data: fotos } = await supabase
+    .from("orden_fotos")
+    .select("id, ruta, creado_en")
+    .eq("orden_id", orden.id)
+    .order("creado_en", { ascending: true });
+
+  const rutasFotos = (fotos ?? []).map((f) => f.ruta);
+  const { data: urlsFirmadas } =
+    rutasFotos.length > 0
+      ? await supabase.storage
+          .from("orden-fotos")
+          .createSignedUrls(rutasFotos, 3600)
+      : { data: [] };
+
+  const fotosConUrl: FotoOrden[] = (fotos ?? []).map((foto, i) => ({
+    id: foto.id,
+    ruta: foto.ruta,
+    creado_en: foto.creado_en,
+    url: urlsFirmadas?.[i]?.signedUrl ?? "",
+  }));
 
   const eventos = (historial ?? []) as unknown as EventoHistorial[];
   const listaPresupuestos = (presupuestos ??
@@ -412,6 +437,24 @@ export default async function OrdenDetallePage({
                 etiqueta: etiquetaEstado(t.hacia),
                 variante: varianteEstado(t.hacia),
               }))}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {fotosConUrl.length > 0 || esRecepcion ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Fotos</CardTitle>
+            <CardDescription>
+              Registro visual del estado del equipo al ingreso.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <FotosOrden
+              ordenId={orden.id}
+              fotos={fotosConUrl}
+              editable={esRecepcion && !cerrada}
             />
           </CardContent>
         </Card>
