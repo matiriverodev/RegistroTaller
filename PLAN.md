@@ -48,7 +48,11 @@ El administrador invita al personal por email.
 | Lista para retirar → Entregada                                            | Recepción |
 | Rechazo del presupuesto o sin arreglo → Devuelta sin reparar (al retirar) | Recepción |
 
-Cada cambio de estado registra automáticamente quién lo hizo y cuándo.
+"Devuelta sin reparar" se puede marcar desde En diagnóstico, Esperando aprobación, En reparación o Esperando repuesto.
+
+Cada cambio de estado registra automáticamente quién lo hizo y cuándo. El administrador puede hacer cualquier transición, pero respeta el mismo orden y requisitos. Los estados solo cambian mediante la función `cambiar_estado_orden` de la base, que valida transición, rol y requisitos.
+
+Cuando recepción registra que el cliente aprobó el presupuesto, la orden pasa sola a "En reparación".
 
 ## Datos
 
@@ -73,10 +77,12 @@ Los permisos por rol se aplican con RLS (Row Level Security) en la base de datos
 
 - Moneda: pesos argentinos (ARS).
 - Número de orden: correlativo simple (por ejemplo, `000123`).
-- Código interno: lo genera la aplicación para equipos sin número de serie.
+- Código interno: lo genera la base de datos para todos los equipos (por ejemplo, `EQ-000001`), tengan o no número de serie.
 - Búsqueda por número de orden, número de serie, código interno, nombre o teléfono del cliente.
 - Los clientes consultan por teléfono o WhatsApp y recepción responde manualmente.
 - Login con email y contraseña. La invitación lleva a definir la contraseña.
+- Borrados: no se borran órdenes, presupuestos ni historial. El administrador puede borrar clientes y equipos sin órdenes.
+- Presupuestos: solo se puede responder la última versión. Crear una versión nueva no modifica las anteriores.
 
 ## Tareas
 
@@ -88,7 +94,7 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 - [x] **2. Conexión a Supabase:** CLI, migraciones versionadas en el repositorio, tipos generados, clientes con `@supabase/ssr`. ([PR #2](https://github.com/matiriverodev/RegistroTaller/pull/2))
 - [x] **3. Acceso:** login con email y contraseña, protección de rutas, perfil con rol, cierre de sesión. ([PR #3](https://github.com/matiriverodev/RegistroTaller/pull/3))
 - [ ] **4. Personal (admin):** invitar por email, asignar o cambiar rol, desactivar usuarios.
-- [ ] **5. Esquema y seguridad:** tablas, numeración de órdenes, trigger de historial, políticas RLS por rol.
+- [~] **5. Esquema y seguridad:** tablas, numeración de órdenes, trigger de historial, políticas RLS por rol.
 
 ### Flujo principal
 
