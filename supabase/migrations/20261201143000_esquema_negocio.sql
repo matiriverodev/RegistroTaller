@@ -224,6 +224,12 @@ security definer
 set search_path = ''
 as $$
 begin
+  -- Quien no es recepción ni admin es rechazado después por RLS o por validar_edicion_orden;
+  -- no se valida acá para no revelar a quién pertenece un equipo.
+  if auth.uid() is not null and not public.tiene_rol('recepcion') then
+    return new;
+  end if;
+
   perform 1 from public.equipos
   where id = new.equipo_id and cliente_id = new.cliente_id
   for share;
