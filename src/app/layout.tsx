@@ -16,6 +16,10 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Toda la app requiere sesión y muestra datos por usuario:
+// no aplica la validación de navegación instantánea.
+export const instant = false;
+
 export const metadata: Metadata = {
   title: {
     default: "RegistroTaller",
