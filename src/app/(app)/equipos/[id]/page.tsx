@@ -10,7 +10,6 @@ import {
   varianteEstado,
   type EstadoOrden,
 } from "@/config/estados";
-import type { Tables } from "@/lib/supabase/database.types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {

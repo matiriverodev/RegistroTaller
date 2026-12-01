@@ -108,7 +108,7 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 - [~] **10. Diagnóstico y presupuesto:** el técnico carga el diagnóstico y el presupuesto por ítems (cada cambio crea una versión nueva); recepción registra la respuesta del cliente. ([PR #10](https://github.com/matiriverodev/RegistroTaller/pull/10))
 - [~] **11. Pruebas y entrega:** texto de pruebas obligatorio para pasar a "Lista para retirar"; registro de entrega. ([PR #11](https://github.com/matiriverodev/RegistroTaller/pull/11))
 - [~] **12. Historial del equipo:** todas las órdenes anteriores de un equipo, desde su ficha y desde la orden. ([PR #12](https://github.com/matiriverodev/RegistroTaller/pull/12))
-- [ ] **13. Comprobantes:** ingreso y entrega imprimibles desde el navegador, con número de orden, equipo y accesorios.
+- [~] **13. Comprobantes:** ingreso y entrega imprimibles desde el navegador, con número de orden, equipo y accesorios. 
 
 ### Despliegue
 
@@ -118,7 +118,7 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 
 **Dónde está el estado:** esta lista de tareas (`[ ]`/`[~]`/`[x]` + link al PR) es la fuente de verdad. Cada tarea se hace en rama `devin/<nombre>`, PR chico a `main`, y el usuario mergea.
 
-**Tarea actual:** 12 tiene PR #12 abierto (`devin/historial-equipo`), pendiente de mergear. Siguiente: **tarea 13 (comprobantes)** — ingreso y entrega imprimibles. Después 7 (fotos, pendiente) y 14 (deploy).
+**Tarea actual:** 13 tiene PR en rama `devin/comprobantes`, pendiente de mergear. Quedan: **7 (fotos de ingreso)** y **14 (deploy a Vercel + Supabase remoto)**.
 
 **Usuarios de prueba** (seed, password `registro123`): `admin@registrotaller.local`, `recepcion@registrotaller.local`, `tecnico@registrotaller.local`. Extra: `tecnico3@registrotaller.local` / `clave12345`. Mailpit en `http://127.0.0.1:54324`, Studio en `54323`.
 

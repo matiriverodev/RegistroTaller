@@ -196,6 +196,18 @@ export default async function OrdenDetallePage({
           <Badge variant={varianteEstado(orden.estado)}>
             {etiquetaEstado(orden.estado)}
           </Badge>
+          <div className="ml-auto flex gap-2 print:hidden">
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/ordenes/${orden.id}/comprobante?tipo=ingreso`}>
+                Comprobante de ingreso
+              </Link>
+            </Button>
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/ordenes/${orden.id}/comprobante?tipo=entrega`}>
+                Comprobante de entrega
+              </Link>
+            </Button>
+          </div>
         </div>
         <p className="text-sm text-muted-foreground">
           Ingresada el {fechaHora(orden.creado_en)}
