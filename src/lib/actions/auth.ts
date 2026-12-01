@@ -30,6 +30,32 @@ export async function iniciarSesion(
   redirect("/");
 }
 
+export async function actualizarContrasena(
+  _estado: EstadoLogin,
+  formData: FormData,
+): Promise<EstadoLogin> {
+  const password = String(formData.get("password") ?? "");
+  const confirmacion = String(formData.get("confirmacion") ?? "");
+
+  if (password.length < 8) {
+    return { error: "La contraseña tiene que tener al menos 8 caracteres." };
+  }
+  if (password !== confirmacion) {
+    return { error: "Las contraseñas no coinciden." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+
+  if (error) {
+    return {
+      error: "No se pudo actualizar la contraseña. Iniciá sesión de nuevo.",
+    };
+  }
+
+  redirect("/");
+}
+
 export async function cerrarSesion() {
   const supabase = await createClient();
   await supabase.auth.signOut();

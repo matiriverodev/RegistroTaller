@@ -26,6 +26,11 @@ export async function UsuarioHeader() {
 
   return (
     <div className="flex items-center gap-2">
+      {usuario.rol === "admin" ? (
+        <Button variant="ghost" size="sm" asChild>
+          <Link href="/personal">Personal</Link>
+        </Button>
+      ) : null}
       <div className="hidden flex-col items-end leading-tight sm:flex">
         <span className="text-sm font-medium">{usuario.nombre}</span>
         <Badge variant="secondary" className="w-fit">
