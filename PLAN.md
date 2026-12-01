@@ -105,7 +105,7 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 
 ### Reparación y entrega
 
-- [ ] **10. Diagnóstico y presupuesto:** el técnico carga el diagnóstico y el presupuesto por ítems (cada cambio crea una versión nueva); recepción registra la respuesta del cliente.
+- [~] **10. Diagnóstico y presupuesto:** el técnico carga el diagnóstico y el presupuesto por ítems (cada cambio crea una versión nueva); recepción registra la respuesta del cliente. 
 - [ ] **11. Pruebas y entrega:** texto de pruebas obligatorio para pasar a "Lista para retirar"; registro de entrega.
 - [ ] **12. Historial del equipo:** todas las órdenes anteriores de un equipo, desde su ficha y desde la orden.
 - [ ] **13. Comprobantes:** ingreso y entrega imprimibles desde el navegador, con número de orden, equipo y accesorios.

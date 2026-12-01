@@ -4,14 +4,18 @@ import { notFound } from "next/navigation";
 import { ArrowLeftIcon } from "lucide-react";
 
 import { AccionesEstado } from "@/app/(app)/ordenes/[id]/acciones-estado";
+import { DiagnosticoEditor } from "@/app/(app)/ordenes/[id]/diagnostico-editor";
+import { PresupuestoForm } from "@/app/(app)/ordenes/[id]/presupuesto-form";
+import { ResponderPresupuesto } from "@/app/(app)/ordenes/[id]/responder-presupuesto";
 import { requireUsuario } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { formatearPesos } from "@/lib/formato";
 import {
   etiquetaEstado,
   varianteEstado,
   type EstadoOrden,
 } from "@/config/estados";
-import type { Tables } from "@/lib/supabase/database.types";
+import type { Database, Tables } from "@/lib/supabase/database.types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,6 +42,49 @@ type EventoHistorial = {
   fecha: string;
   nota: string | null;
   perfiles: { nombre: string } | null;
+};
+
+type RespuestaPresupuesto =
+  Database["public"]["Enums"]["respuesta_presupuesto"];
+
+type PresupuestoConItems = {
+  id: string;
+  version: number;
+  total: number;
+  respuesta: RespuestaPresupuesto;
+  respondido_en: string | null;
+  creado_en: string;
+  presupuesto_items: {
+    id: string;
+    tipo: Database["public"]["Enums"]["tipo_item_presupuesto"];
+    descripcion: string;
+    cantidad: number;
+    precio_unitario: number;
+    subtotal: number | null;
+  }[];
+};
+
+const etiquetaRespuesta: Record<RespuestaPresupuesto, string> = {
+  pendiente: "Pendiente",
+  aprobado: "Aprobado",
+  rechazado: "Rechazado",
+};
+
+const varianteRespuesta: Record<
+  RespuestaPresupuesto,
+  "default" | "secondary" | "destructive" | "outline"
+> = {
+  pendiente: "outline",
+  aprobado: "default",
+  rechazado: "destructive",
+};
+
+const etiquetaTipoItem: Record<
+  Database["public"]["Enums"]["tipo_item_presupuesto"],
+  string
+> = {
+  repuesto: "Repuesto",
+  mano_de_obra: "Mano de obra",
 };
 
 function describirEquipo(equipo: OrdenDetalle["equipos"]): string {
@@ -90,7 +137,18 @@ export default async function OrdenDetallePage({
     .select("desde, hacia, rol")
     .eq("desde", orden.estado);
 
+  const { data: presupuestos } = await supabase
+    .from("presupuestos")
+    .select(
+      "id, version, total, respuesta, respondido_en, creado_en, presupuesto_items(id, tipo, descripcion, cantidad, precio_unitario, subtotal)",
+    )
+    .eq("orden_id", orden.id)
+    .order("version", { ascending: false });
+
   const eventos = (historial ?? []) as unknown as EventoHistorial[];
+  const listaPresupuestos = (presupuestos ??
+    []) as unknown as PresupuestoConItems[];
+  const ultimoPresupuesto = listaPresupuestos[0] ?? null;
 
   // El administrador puede hacer cualquier transición; el resto solo las de su rol.
   const transicionesVisibles = (transiciones ?? []).filter(
@@ -99,6 +157,17 @@ export default async function OrdenDetallePage({
 
   const cerrada =
     orden.estado === "entregada" || orden.estado === "devuelta_sin_reparar";
+  const esTecnico = usuario.rol === "tecnico" || usuario.rol === "admin";
+  const esRecepcion = usuario.rol === "recepcion" || usuario.rol === "admin";
+  const puedeEditarDiagnostico = esTecnico && !cerrada;
+  const puedePresupuestar =
+    esTecnico &&
+    (orden.estado === "en_diagnostico" ||
+      orden.estado === "esperando_aprobacion");
+  const puedeResponder =
+    esRecepcion &&
+    orden.estado === "esperando_aprobacion" &&
+    ultimoPresupuesto?.respuesta === "pendiente";
 
   return (
     <div className="flex flex-col gap-6">
@@ -186,9 +255,11 @@ export default async function OrdenDetallePage({
           <Separator />
           <div>
             <p className="font-medium">Diagnóstico</p>
-            <p className="whitespace-pre-wrap text-muted-foreground">
-              {orden.diagnostico || "Todavía no cargado."}
-            </p>
+            <DiagnosticoEditor
+              ordenId={orden.id}
+              diagnostico={orden.diagnostico}
+              editable={puedeEditarDiagnostico}
+            />
           </div>
           <div>
             <p className="font-medium">Pruebas</p>
@@ -198,6 +269,91 @@ export default async function OrdenDetallePage({
           </div>
         </CardContent>
       </Card>
+
+      {listaPresupuestos.length > 0 || puedePresupuestar ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Presupuestos</CardTitle>
+            <CardDescription>
+              Versiones del presupuesto con los ítems de repuestos y mano de
+              obra.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-6">
+            {listaPresupuestos.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Todavía no hay presupuestos cargados.
+              </p>
+            ) : (
+              listaPresupuestos.map((presupuesto) => (
+                <div
+                  key={presupuesto.id}
+                  className="flex flex-col gap-3 rounded-lg border p-4"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-medium">Versión {presupuesto.version}</p>
+                    <Badge variant={varianteRespuesta[presupuesto.respuesta]}>
+                      {etiquetaRespuesta[presupuesto.respuesta]}
+                    </Badge>
+                    <span className="ml-auto text-sm font-medium">
+                      {formatearPesos(presupuesto.total)}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Creado el {fechaHora(presupuesto.creado_en)}
+                    {presupuesto.respondido_en
+                      ? ` · Respondido el ${fechaHora(presupuesto.respondido_en)}`
+                      : ""}
+                  </p>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b text-left text-muted-foreground">
+                          <th className="py-2 pr-4 font-medium">Tipo</th>
+                          <th className="py-2 pr-4 font-medium">Descripción</th>
+                          <th className="py-2 pr-4 text-right font-medium">
+                            Cant.
+                          </th>
+                          <th className="py-2 pr-4 text-right font-medium">
+                            Precio
+                          </th>
+                          <th className="py-2 text-right font-medium">
+                            Subtotal
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {presupuesto.presupuesto_items.map((item) => (
+                          <tr key={item.id} className="border-b last:border-0">
+                            <td className="py-2 pr-4 text-muted-foreground">
+                              {etiquetaTipoItem[item.tipo]}
+                            </td>
+                            <td className="py-2 pr-4">{item.descripcion}</td>
+                            <td className="py-2 pr-4 text-right">
+                              {item.cantidad}
+                            </td>
+                            <td className="py-2 pr-4 text-right">
+                              {formatearPesos(item.precio_unitario)}
+                            </td>
+                            <td className="py-2 text-right">
+                              {formatearPesos(item.subtotal ?? 0)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {puedeResponder &&
+                  presupuesto.id === ultimoPresupuesto?.id ? (
+                    <ResponderPresupuesto presupuestoId={presupuesto.id} />
+                  ) : null}
+                </div>
+              ))
+            )}
+            {puedePresupuestar ? <PresupuestoForm ordenId={orden.id} /> : null}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {!cerrada ? (
         <Card>
