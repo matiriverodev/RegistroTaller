@@ -101,7 +101,7 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 - [x] **6. Ingreso de orden:** buscar o crear cliente y equipo; cargar falla, accesorios y estado físico. ([PR #7](https://github.com/matiriverodev/RegistroTaller/pull/7))
 - [ ] **7. Fotos de ingreso:** subida opcional a Supabase Storage y vista en la orden.
 - [x] **8. Listado y búsqueda:** filtro por estado; búsqueda por número de orden, serie o código interno, nombre o teléfono. ([PR #8](https://github.com/matiriverodev/RegistroTaller/pull/8))
-- [ ] **9. Detalle de orden:** datos, acciones de estado según rol y reglas, línea de tiempo.
+- [~] **9. Detalle de orden:** datos, acciones de estado según rol y reglas, línea de tiempo.
 
 ### Reparación y entrega
 
@@ -123,6 +123,7 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 **Usuarios de prueba** (seed, password `registro123`): `admin@registrotaller.local`, `recepcion@registrotaller.local`, `tecnico@registrotaller.local`. Extra: `tecnico3@registrotaller.local` / `clave12345`. Mailpit en `http://127.0.0.1:54324`, Studio en `54323`.
 
 **Entorno local (WSL):**
+
 - Node 22 en `~/.nvm/versions/node/v22.22.3`; `pnpm` no está en PATH → usar `corepack pnpm` o el binario en `~/.cache/node/corepack/...` con PATH de Node 22.
 - Docker requiere `sg docker -c '...'`; Supabase local corre con `pnpm supabase:start` / `db:reset`; `db:types` regenera tipos.
 - Push a GitHub por HTTPS (SSH falla); `gh` CLI autenticado para PRs.
