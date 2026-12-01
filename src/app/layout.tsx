@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 
 import { AppHeader } from "@/components/layout/app-header";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UsuarioHeader } from "@/components/layout/usuario-header";
 import "./globals.css";
 
@@ -34,9 +35,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="es"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem("registrotaller-tema");var d=t==="oscuro"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark");}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <AppHeader>
+          <ThemeToggle />
           <Suspense fallback={null}>
             <UsuarioHeader />
           </Suspense>

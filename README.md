@@ -8,8 +8,12 @@ RegistroTaller centraliza el trabajo de recepción y de los técnicos en una **o
 
 - **Falla reportada** por el cliente al ingresar el equipo.
 - **Diagnóstico** realizado por el técnico.
-- **Presupuesto** y su aprobación por parte del cliente.
+- **Presupuesto** versionado y su aprobación por parte del cliente.
 - **Pruebas realizadas** antes de la entrega.
+- **Fotos** del estado del equipo al ingreso.
+- **Comprobantes** de ingreso y entrega para imprimir.
+
+La interfaz está en español, es adaptable a celular y computadora, e incluye **modo claro y oscuro** (se alterna desde el botón del encabezado y se guarda la preferencia en el navegador).
 
 Así, cuando un cliente consulta, el taller puede informarle en qué estado está su equipo y qué falta para que pueda retirarlo.
 
@@ -27,7 +31,7 @@ Así, cuando un cliente consulta, el taller puede informarle en qué estado est�
 
 ## Estado del proyecto
 
-En desarrollo. Se implementa de forma incremental a partir de un MVP.
+MVP funcional completo (ver `PLAN.md`): acceso por roles, órdenes de punta a punta, presupuestos, fotos, comprobantes e historial por equipo. Pendiente el despliegue a producción (Vercel + Supabase remoto).
 
 ## Stack
 
