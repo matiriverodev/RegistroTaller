@@ -80,7 +80,9 @@ export function AppHeader({ children }: { children?: ReactNode }) {
           ))}
         </nav>
 
-        {children ? <div className="ml-auto">{children}</div> : null}
+        {children ? (
+          <div className="ml-auto flex items-center gap-1">{children}</div>
+        ) : null}
       </div>
     </header>
   );
