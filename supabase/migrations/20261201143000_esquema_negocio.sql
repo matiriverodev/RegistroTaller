@@ -216,16 +216,18 @@ $$;
 
 -- El equipo de la orden tiene que pertenecer al cliente de la orden. Solo se valida al cargar
 -- o corregir esos datos, así un cambio de dueño posterior del equipo no afecta órdenes viejas.
+-- FOR SHARE espera a que termine un cambio de dueño concurrente del equipo.
 create function public.validar_cliente_equipo()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $$
 begin
-  if not exists (
-    select 1 from public.equipos
-    where id = new.equipo_id and cliente_id = new.cliente_id
-  ) then
+  perform 1 from public.equipos
+  where id = new.equipo_id and cliente_id = new.cliente_id
+  for share;
+  if not found then
     raise exception 'El equipo no pertenece al cliente de la orden';
   end if;
   return new;
