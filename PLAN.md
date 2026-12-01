@@ -118,7 +118,7 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 
 **Dónde está el estado:** esta lista de tareas (`[ ]`/`[~]`/`[x]` + link al PR) es la fuente de verdad. Cada tarea se hace en rama `devin/<nombre>`, PR chico a `main`, y el usuario mergea.
 
-**Tarea actual:** 8 ya tiene PR #8 abierto (`devin/listado-ordenes`). Pendiente de mergear. Siguiente: **tarea 9 (detalle de orden)** — la más grande: datos, acciones de estado por rol/reglas, línea de tiempo. Después 10–13 y 14 (deploy). La 7 (fotos) quedó sin hacer; puede hacerse antes o después de la 9.
+**Tarea actual:** 9 tiene PR #9 abierto (`devin/detalle-orden`), pendiente de mergear. Siguiente: **tarea 10 (diagnóstico y presupuesto)** — el técnico carga diagnóstico y presupuesto por ítems vía RPC `crear_presupuesto`; recepción registra respuesta con `responder_presupuesto`. Después 11–13 y 14 (deploy). La 7 (fotos) sigue pendiente; puede hacerse en cualquier momento.
 
 **Usuarios de prueba** (seed, password `registro123`): `admin@registrotaller.local`, `recepcion@registrotaller.local`, `tecnico@registrotaller.local`. Extra: `tecnico3@registrotaller.local` / `clave12345`. Mailpit en `http://127.0.0.1:54324`, Studio en `54323`.
 
