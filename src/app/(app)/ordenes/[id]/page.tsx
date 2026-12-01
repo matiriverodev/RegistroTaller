@@ -4,12 +4,14 @@ import { notFound } from "next/navigation";
 import { ArrowLeftIcon } from "lucide-react";
 
 import { AccionesEstado } from "@/app/(app)/ordenes/[id]/acciones-estado";
+import { CampoTextoEditor } from "@/app/(app)/ordenes/[id]/campo-texto-editor";
 import { DiagnosticoEditor } from "@/app/(app)/ordenes/[id]/diagnostico-editor";
 import { PresupuestoForm } from "@/app/(app)/ordenes/[id]/presupuesto-form";
 import { ResponderPresupuesto } from "@/app/(app)/ordenes/[id]/responder-presupuesto";
 import { requireUsuario } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatearPesos } from "@/lib/formato";
+import { guardarPruebas } from "@/lib/actions/presupuestos";
 import {
   etiquetaEstado,
   varianteEstado,
@@ -159,7 +161,7 @@ export default async function OrdenDetallePage({
     orden.estado === "entregada" || orden.estado === "devuelta_sin_reparar";
   const esTecnico = usuario.rol === "tecnico" || usuario.rol === "admin";
   const esRecepcion = usuario.rol === "recepcion" || usuario.rol === "admin";
-  const puedeEditarDiagnostico = esTecnico && !cerrada;
+  const puedeEditarTecnico = esTecnico && !cerrada;
   const puedePresupuestar =
     esTecnico &&
     (orden.estado === "en_diagnostico" ||
@@ -258,14 +260,21 @@ export default async function OrdenDetallePage({
             <DiagnosticoEditor
               ordenId={orden.id}
               diagnostico={orden.diagnostico}
-              editable={puedeEditarDiagnostico}
+              editable={puedeEditarTecnico}
             />
           </div>
           <div>
             <p className="font-medium">Pruebas</p>
-            <p className="whitespace-pre-wrap text-muted-foreground">
-              {orden.pruebas || "Todavía no cargadas."}
-            </p>
+            <CampoTextoEditor
+              ordenId={orden.id}
+              campo="pruebas"
+              valor={orden.pruebas}
+              editable={puedeEditarTecnico}
+              placeholder="Qué se probó y con qué resultado…"
+              etiquetaEditar="Editar pruebas"
+              etiquetaGuardar="Guardar"
+              accion={guardarPruebas}
+            />
           </div>
         </CardContent>
       </Card>
