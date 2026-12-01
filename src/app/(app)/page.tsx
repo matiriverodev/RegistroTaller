@@ -175,7 +175,12 @@ export default async function OrdenesPage({ searchParams }: PageProps<"/">) {
                   {visibles.map((orden) => (
                     <tr key={orden.id} className="border-b last:border-0">
                       <td className="px-4 py-3 font-mono">
-                        {String(orden.numero).padStart(6, "0")}
+                        <Link
+                          href={`/ordenes/${orden.id}`}
+                          className="underline-offset-4 hover:underline"
+                        >
+                          {String(orden.numero).padStart(6, "0")}
+                        </Link>
                       </td>
                       <td className="px-4 py-3">{describirEquipo(orden)}</td>
                       <td className="px-4 py-3">

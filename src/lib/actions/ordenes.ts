@@ -1,7 +1,9 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import type { Database } from "@/lib/supabase/database.types";
 import { requireUsuario } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -100,4 +102,35 @@ export async function crearOrden(
   }
 
   redirect("/");
+}
+
+// Cambia el estado de una orden a través de la función cambiar_estado_orden,
+// que valida la transición, el rol y los requisitos (presupuesto, pruebas).
+export async function cambiarEstadoOrden(
+  _estado: EstadoOrden,
+  formData: FormData,
+): Promise<EstadoOrden> {
+  await requireUsuario();
+
+  const ordenId = texto(formData, "orden_id");
+  const estado = texto(formData, "estado");
+  const nota = texto(formData, "nota");
+  if (!ordenId || !estado) {
+    return { error: "Falta el estado de destino." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("cambiar_estado_orden", {
+    p_orden_id: ordenId,
+    p_estado: estado as Database["public"]["Enums"]["estado_orden"],
+    p_nota: nota || undefined,
+  });
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  revalidatePath(`/ordenes/${ordenId}`);
+  revalidatePath("/");
+  return {};
 }
