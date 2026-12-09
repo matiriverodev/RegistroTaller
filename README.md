@@ -55,6 +55,16 @@ Completá `.env.local` con los valores de `pnpm supabase:status`: `API_URL` en `
 
 La aplicación queda disponible en http://localhost:3000 y Supabase Studio en http://127.0.0.1:54323.
 
+### Perfiles de entorno
+
+La app convive con dos perfiles de Supabase sin pisarse:
+
+- **`pnpm dev`** usa `.env.local` → Supabase local (Docker).
+- **`pnpm build && pnpm start`** usa `.env.production.local` → proyecto Supabase en la nube. Next.js le da prioridad sobre `.env.local` solo en builds de producción.
+- **Vercel** usa las variables configuradas en el dashboard del proyecto (nunca van al repo).
+
+Ver `.env.example` para el detalle.
+
 | Script                              | Descripción                          |
 | ----------------------------------- | ------------------------------------ |
 | `pnpm dev`                          | Servidor de desarrollo               |
