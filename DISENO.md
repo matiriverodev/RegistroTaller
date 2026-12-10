@@ -432,7 +432,9 @@ solo. Orden estricto: cada fase asume las anteriores.
 - **Riesgo**: `ring-ring/50` y demás opacidades siguen funcionando porque
   los tokens mantienen su nombre.
 
-### Fase 1 — Primitivos (`src/components/ui/`, `src/config/estados.ts`)
+### Fase 1 — Primitivos (`src/components/ui/`, `src/config/estados.ts`) — completada
+
+> Estado: implementada en [PR #20](https://github.com/matiriverodev/RegistroTaller/pull/20).
 
 - `badge.tsx`: agregar variantes semánticas por estado (§4.1).
 - `estados.ts`: mapear `variante` a las nuevas variantes.

@@ -18,6 +18,14 @@ const badgeVariants = cva(
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
+        recibida: "bg-estado-recibida-soft text-estado-recibida",
+        diagnostico: "bg-estado-diagnostico-soft text-estado-diagnostico",
+        aprobacion: "bg-estado-aprobacion-soft text-estado-aprobacion",
+        reparacion: "bg-estado-reparacion-soft text-estado-reparacion",
+        repuesto: "bg-estado-repuesto-soft text-estado-repuesto",
+        retirada: "bg-estado-retirada-soft text-estado-retirada",
+        entregada: "bg-estado-entregada-soft text-estado-entregada",
+        devuelta: "bg-estado-devuelta-soft text-estado-devuelta",
       },
     },
     defaultVariants: {

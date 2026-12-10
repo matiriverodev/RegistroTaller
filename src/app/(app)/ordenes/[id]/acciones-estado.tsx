@@ -46,7 +46,7 @@ export function AccionesEstado({
           id="estado_destino"
           name="estado"
           required
-          className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           defaultValue={transiciones[0]?.hacia}
         >
           {transiciones.map((t) => (

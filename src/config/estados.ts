@@ -12,29 +12,33 @@ export const estadosOrden: {
   etiqueta: string;
   variante: VarianteBadge;
 }[] = [
-  { valor: "recibida", etiqueta: "Recibida", variante: "secondary" },
-  { valor: "en_diagnostico", etiqueta: "En diagnóstico", variante: "outline" },
+  { valor: "recibida", etiqueta: "Recibida", variante: "recibida" },
+  {
+    valor: "en_diagnostico",
+    etiqueta: "En diagnóstico",
+    variante: "diagnostico",
+  },
   {
     valor: "esperando_aprobacion",
     etiqueta: "Esperando aprobación",
-    variante: "outline",
+    variante: "aprobacion",
   },
-  { valor: "en_reparacion", etiqueta: "En reparación", variante: "outline" },
+  { valor: "en_reparacion", etiqueta: "En reparación", variante: "reparacion" },
   {
     valor: "esperando_repuesto",
     etiqueta: "Esperando repuesto",
-    variante: "outline",
+    variante: "repuesto",
   },
   {
     valor: "lista_para_retirar",
     etiqueta: "Lista para retirar",
-    variante: "default",
+    variante: "retirada",
   },
-  { valor: "entregada", etiqueta: "Entregada", variante: "secondary" },
+  { valor: "entregada", etiqueta: "Entregada", variante: "entregada" },
   {
     valor: "devuelta_sin_reparar",
     etiqueta: "Devuelta sin reparar",
-    variante: "destructive",
+    variante: "devuelta",
   },
 ];
 

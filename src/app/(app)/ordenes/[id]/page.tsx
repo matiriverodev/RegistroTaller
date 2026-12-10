@@ -78,11 +78,11 @@ const etiquetaRespuesta: Record<RespuestaPresupuesto, string> = {
 
 const varianteRespuesta: Record<
   RespuestaPresupuesto,
-  "default" | "secondary" | "destructive" | "outline"
+  "aprobacion" | "retirada" | "devuelta"
 > = {
-  pendiente: "outline",
-  aprobado: "default",
-  rechazado: "destructive",
+  pendiente: "aprobacion",
+  aprobado: "retirada",
+  rechazado: "devuelta",
 };
 
 const etiquetaTipoItem: Record<
@@ -508,7 +508,7 @@ export default async function OrdenDetallePage({
                   <div className="flex flex-wrap items-center gap-2">
                     {evento.estado_anterior ? (
                       <>
-                        <Badge variant="outline">
+                        <Badge variant={varianteEstado(evento.estado_anterior)}>
                           {etiquetaEstado(evento.estado_anterior)}
                         </Badge>
                         <span className="text-muted-foreground">→</span>
