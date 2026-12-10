@@ -165,7 +165,7 @@ export default async function OrdenesPage({ searchParams }: PageProps<"/">) {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b text-left text-muted-foreground">
+                  <tr className="border-b text-left text-xs text-muted-foreground">
                     <th className="px-4 py-3 font-medium">N°</th>
                     <th className="px-4 py-3 font-medium">Equipo</th>
                     <th className="px-4 py-3 font-medium">Cliente</th>
@@ -175,11 +175,14 @@ export default async function OrdenesPage({ searchParams }: PageProps<"/">) {
                 </thead>
                 <tbody>
                   {visibles.map((orden) => (
-                    <tr key={orden.id} className="border-b last:border-0">
-                      <td className="px-4 py-3 font-mono">
+                    <tr
+                      key={orden.id}
+                      className="relative border-b transition-colors last:border-0 hover:bg-muted/50"
+                    >
+                      <td className="px-4 py-3">
                         <Link
                           href={`/ordenes/${orden.id}`}
-                          className="underline-offset-4 hover:underline"
+                          className="font-mono text-base font-semibold underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline"
                         >
                           {String(orden.numero).padStart(6, "0")}
                         </Link>
