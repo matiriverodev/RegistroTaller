@@ -130,7 +130,7 @@ export default async function EquipoPage({
         <CardContent className="p-0">
           {lista.length === 0 ? (
             <p className="px-6 pb-6 text-sm text-muted-foreground">
-              Este equipo todavía no tiene órdenes.
+              Este equipo todavía no tiene órdenes registradas.
             </p>
           ) : (
             <div className="overflow-x-auto">

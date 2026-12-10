@@ -30,7 +30,7 @@ export function AccionesEstado({
   if (transiciones.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        No hay transiciones disponibles para tu rol en este estado.
+        Tu rol no tiene acciones disponibles en este estado.
       </p>
     );
   }

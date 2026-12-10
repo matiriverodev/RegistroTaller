@@ -48,8 +48,9 @@ export function AppHeader({ children }: { children?: ReactNode }) {
                   <Link
                     href={item.href}
                     className={cn(
-                      "rounded-md px-3 py-2 text-sm font-medium hover:bg-muted",
-                      esRutaActiva(pathname, item.href) && "bg-muted",
+                      "rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
+                      esRutaActiva(pathname, item.href) &&
+                        "bg-accent font-semibold text-accent-foreground",
                     )}
                   >
                     {item.titulo}
@@ -71,8 +72,9 @@ export function AppHeader({ children }: { children?: ReactNode }) {
               key={item.href}
               href={item.href}
               className={cn(
-                "rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground",
-                esRutaActiva(pathname, item.href) && "text-foreground",
+                "rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                esRutaActiva(pathname, item.href) &&
+                  "bg-accent font-semibold text-accent-foreground",
               )}
             >
               {item.titulo}
