@@ -1,12 +1,6 @@
 import type { Metadata } from "next";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { RestablecerForm } from "./restablecer-form";
 
 export const metadata: Metadata = {
@@ -15,18 +9,11 @@ export const metadata: Metadata = {
 
 export default function RestablecerContrasenaPage() {
   return (
-    <div className="flex flex-1 items-center justify-center py-10">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>Creá tu contraseña</CardTitle>
-          <CardDescription>
-            Es la que vas a usar para iniciar sesión en la app.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <RestablecerForm />
-        </CardContent>
-      </Card>
-    </div>
+    <AuthShell
+      titulo="Creá tu contraseña"
+      descripcion="Es la que vas a usar para iniciar sesión en la app."
+    >
+      <RestablecerForm />
+    </AuthShell>
   );
 }

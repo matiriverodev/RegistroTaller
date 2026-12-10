@@ -147,12 +147,14 @@ export default async function OrdenesPage({ searchParams }: PageProps<"/">) {
           <CardHeader className="items-center text-center">
             <ClipboardListIcon className="mx-auto size-10 text-muted-foreground" />
             <CardTitle>
-              {hayFiltros ? "Sin resultados" : "Todavía no hay órdenes"}
+              {hayFiltros
+                ? "Ninguna orden coincide con la búsqueda"
+                : "Todavía no hay órdenes"}
             </CardTitle>
             <CardDescription>
               {hayFiltros
-                ? "Probá con otros datos de búsqueda o filtros."
-                : "Cuando recepción registre el ingreso de un equipo, la orden aparecerá acá."}
+                ? "Probá con otros datos o quitá los filtros."
+                : "Las órdenes que registre recepción aparecen acá."}
             </CardDescription>
           </CardHeader>
           <CardContent />

@@ -109,7 +109,8 @@ export function NuevaOrdenForm({
               </select>
               {clientesFiltrados.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No hay clientes que coincidan.
+                  Ningún cliente coincide con la búsqueda. Cargá uno nuevo con
+                  el botón de abajo.
                 </p>
               ) : null}
             </>
