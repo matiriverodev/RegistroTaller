@@ -118,9 +118,13 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 
 **Dónde está el estado:** esta lista de tareas (`[ ]`/`[~]`/`[x]` + link al PR) es la fuente de verdad. Cada tarea se hace en rama `devin/<nombre>`, PR chico a `main`, y el usuario mergea.
 
-**Tarea actual:** todas las tareas de funcionalidad están completas y mergeadas. Se agregó modo claro/oscuro ([PR #15](https://github.com/matiriverodev/RegistroTaller/pull/15), pendiente de merge). Queda solo **14 (deploy a Vercel + Supabase remoto)** — es la última tarea del MVP.
+**Tarea actual:** las 13 tareas de funcionalidad están mergeadas. En curso: **rediseño por fases** según `DISENO.md` (skill frontend-design) y **deploy a Vercel** (tarea 14, casi lista).
 
-**Usuarios de prueba** (seed, password `registro123`): `admin@registrotaller.local`, `recepcion@registrotaller.local`, `tecnico@registrotaller.local`. Extra: `tecnico3@registrotaller.local` / `clave12345`. Mailpit en `http://127.0.0.1:54324`, Studio en `54323`.
+**Estado del rediseño (DISENO.md §6):** Fase 0 tokens mergeada ([PR #19](https://github.com/matiriverodev/RegistroTaller/pull/19)), Fase 1 primitivos en PR. Siguiente: **Fase 2 — chrome y auth** (header, login con motivo de orden, empty states).
+
+**Producción (Supabase cloud):** proyecto `registro-taller` ref `mdlbweujqxghpicpolue` (región sa-east-1, org "matirivero test"). Esquema migrado, datos de prueba cargados. Admin: `admin@registrotaller.com` / `72KJaGkWHPiwmQVHM1Dh`. Perfiles de entorno: `.env.local` → local (`pnpm dev`), `.env.production.local` → nube (`pnpm dev:prod`, `pnpm build:prod`); ambos gitignored. En Vercel hay que cargar las 4 variables (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_APP_URL` con el dominio real). MCP de Supabase configurado (`.devin/mcp_config.local.json`, OAuth).
+
+**Usuarios de prueba** (seed local, password `registro123`): `admin@registrotaller.local`, `recepcion@registrotaller.local`, `tecnico@registrotaller.local`. Extra: `tecnico3@registrotaller.local` / `clave12345`. Mailpit en `http://127.0.0.1:54324`, Studio en `54323`.
 
 **Entorno local (WSL):**
 
@@ -128,5 +132,6 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 - Docker requiere `sg docker -c '...'`; Supabase local corre con `pnpm supabase:start` / `db:reset`; `db:types` regenera tipos.
 - Push a GitHub por HTTPS (SSH falla); `gh` CLI autenticado para PRs.
 - Dev server: `pnpm dev` en `localhost:3000`. `cacheComponents` activo: lecturas de sesión van dentro de `<Suspense>`; el warning de `Date.now()` en dev es benigno.
+- Si el dev server no refleja cambios de `globals.css` u otros archivos globales, borrar `.next/dev` y reiniciar (caché de Turbopack puede quedar vieja tras cambiar de rama).
 - `.env.local` tiene claves locales + `SUPABASE_SECRET_KEY` + `NEXT_PUBLIC_APP_URL` (no commiteado).
 - Migraciones en `supabase/migrations/`; tipos en `src/types/database.types.ts` (regenerar con `pnpm db:types` tras migrar).
