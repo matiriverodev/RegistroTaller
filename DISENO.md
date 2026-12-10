@@ -448,9 +448,9 @@ solo. Orden estricto: cada fase asume las anteriores.
   (`aprobado`→`retirada`/`reparacion`, `rechazado`→`devuelta`,
   `pendiente`→`aprobacion`).
 
-### Fase 2 — Chrome y auth (`src/components/layout/`, `src/app/login/`, `src/app/restablecer-contrasena/`, `src/app/auth/`) — en PR
+### Fase 2 — Chrome y auth (`src/components/layout/`, `src/app/login/`, `src/app/restablecer-contrasena/`, `src/app/auth/`) — completada
 
-> Estado: implementada en [PR #21](https://github.com/matiriverodev/RegistroTaller/pull/21).
+> Estado: mergeada en [PR #21](https://github.com/matiriverodev/RegistroTaller/pull/21).
 
 - `app-header.tsx`: marca con el motivo de orden o afinar el wordmark;
   nav activo con `bg-accent`/`text-accent-foreground` en vez de solo
