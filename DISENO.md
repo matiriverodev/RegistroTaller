@@ -417,7 +417,9 @@ Historial              (timeline, §4.6)
 Cada fase es **un PR independiente**, mergeable y verificable por sí
 solo. Orden estricto: cada fase asume las anteriores.
 
-### Fase 0 — Tokens (`src/app/globals.css`)
+### Fase 0 — Tokens (`src/app/globals.css`) — completada
+
+> Estado: implementada en la rama `devin/diseno-fase0-tokens`.
 
 - Reescribir `:root` y `.dark` con los valores de §2.1/§2.2.
 - Agregar tokens `--estado-*` (§2.3) y su mapeo en `@theme inline`.
