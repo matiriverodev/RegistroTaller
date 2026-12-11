@@ -36,7 +36,9 @@ export function FotosOrden({
     <div className="flex flex-col gap-4">
       {fotos.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          Todavía no hay fotos de esta orden.
+          {editable
+            ? "Todavía no hay fotos. Subí la primera con el formulario de abajo."
+            : "Todavía no hay fotos de esta orden."}
         </p>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">

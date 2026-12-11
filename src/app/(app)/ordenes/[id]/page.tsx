@@ -407,6 +407,7 @@ export default async function OrdenDetallePage({
           editable={puedeEditarTecnico}
           placeholder="Qué se probó y con qué resultado…"
           etiquetaEditar="Editar pruebas"
+          etiquetaCargar="Cargar pruebas"
           etiquetaGuardar="Guardar"
           accion={guardarPruebas}
         />
