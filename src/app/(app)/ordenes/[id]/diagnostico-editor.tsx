@@ -20,6 +20,7 @@ export function DiagnosticoEditor({
       editable={editable}
       placeholder="Qué se encontró, causa probable, solución propuesta…"
       etiquetaEditar="Editar diagnóstico"
+      etiquetaCargar="Cargar diagnóstico"
       etiquetaGuardar="Guardar"
       accion={guardarDiagnostico}
     />

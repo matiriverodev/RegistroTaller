@@ -19,6 +19,7 @@ export function CampoTextoEditor({
   editable,
   placeholder,
   etiquetaEditar,
+  etiquetaCargar,
   etiquetaGuardar,
   accion,
 }: {
@@ -28,6 +29,7 @@ export function CampoTextoEditor({
   editable: boolean;
   placeholder: string;
   etiquetaEditar: string;
+  etiquetaCargar: string;
   etiquetaGuardar: string;
   accion: AccionCampo;
 }) {
@@ -60,7 +62,7 @@ export function CampoTextoEditor({
             }}
           >
             <PencilIcon />
-            {valor ? etiquetaEditar : `Cargar ${etiquetaGuardar.toLowerCase()}`}
+            {valor ? etiquetaEditar : etiquetaCargar}
           </Button>
         </div>
       </div>

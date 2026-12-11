@@ -471,9 +471,9 @@ solo. Orden estricto: cada fase asume las anteriores.
 - **Hecho cuando**: búsqueda y filtro funcionan igual que antes
   (`?q=`, `?estado=`), la fila entera navega al detalle.
 
-### Fase 4 — Detalle de orden (`src/app/(app)/ordenes/[id]/`) — 4a en PR
+### Fase 4 — Detalle de orden (`src/app/(app)/ordenes/[id]/`) — en PR
 
-> Estado 4a (encabezado ticket + stepper + timeline): implementada en [PR #23](https://github.com/matiriverodev/RegistroTaller/pull/23). Pendiente 4b: secciones de trabajo (diagnóstico, pruebas, presupuestos, acciones de estado, fotos).
+> Estado: 4a (encabezado ticket + stepper + timeline) mergeada en [PR #23](https://github.com/matiriverodev/RegistroTaller/pull/23); 4b (secciones de trabajo) en [PR #24](https://github.com/matiriverodev/RegistroTaller/pull/24).
 
 - Nuevo `stepper-estados.tsx` (§4.2).
 - Reorganizar `page.tsx` al layout §5.4: encabezado ticket, stepper,
