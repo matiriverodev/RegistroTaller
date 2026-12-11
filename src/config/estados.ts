@@ -42,6 +42,19 @@ export const estadosOrden: {
   },
 ];
 
+// Estaciones del flujo lineal para el stepper del detalle de orden
+// (DISENO.md §4.2). `devuelta_sin_reparar` es terminal y se muestra
+// aparte: puede alcanzarse desde varios puntos del flujo.
+export const flujoLineal: EstadoOrden[] = [
+  "recibida",
+  "en_diagnostico",
+  "esperando_aprobacion",
+  "en_reparacion",
+  "esperando_repuesto",
+  "lista_para_retirar",
+  "entregada",
+];
+
 export function etiquetaEstado(estado: EstadoOrden): string {
   return estadosOrden.find((e) => e.valor === estado)?.etiqueta ?? estado;
 }
