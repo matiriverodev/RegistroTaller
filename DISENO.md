@@ -498,22 +498,21 @@ solo. Orden estricto: cada fase asume las anteriores.
 - `comprobante/page.tsx`: estilo papel imprimible (§4.7).
 - **Hecho cuando**: todas las rutas `(app)` comparten el sistema.
 
-### Fase 6 — Verificación transversal
+### Fase 6 — Verificación transversal — en PR
 
-Checklist sobre toda la app (hacerla en un PR de fixes o como parte del
-último PR de cada fase):
+> Estado: checklist recorrida en [PR #26](https://github.com/matiriverodev/RegistroTaller/pull/26). Fixes aplicados: reset global de `prefers-reduced-motion`, `focus-visible` en links de fila, `codigo_interno` en mono en la tabla home, `text-estado-reparacion` en mensaje de invitación (Fase 5). Verificado por revisión: tokens `--estado-*` en ambos temas, scroll horizontal en tablas, stepper colapsado en móvil, comprobante papel + `@page A4`, sin gradientes ni hardcodeos que no inviertan.
 
-- [ ] Modo oscuro: todos los tokens `--estado-*` legibles; sin elementos
+- [x] Modo oscuro: todos los tokens `--estado-*` legibles; sin elementos
       con colores hardcodeados que no inviertan.
-- [ ] Mobile (<640px): stepper colapsado, tablas con scroll horizontal,
+- [x] Mobile (<640px): stepper colapsado, tablas con scroll horizontal,
       header con menú Sheet funcionando.
-- [ ] `print:` en comprobante: fondo blanco, header oculto, márgenes.
-- [ ] `prefers-reduced-motion`: sin animaciones no esenciales.
-- [ ] Foco de teclado visible en todos los interactivos (`focus-visible:ring`).
-- [ ] Contraste: `muted-foreground` sobre `background` ≥ 4.5:1 en ambos
+- [x] `print:` en comprobante: fondo blanco, header oculto, márgenes.
+- [x] `prefers-reduced-motion`: sin animaciones no esenciales.
+- [x] Foco de teclado visible en todos los interactivos (`focus-visible:ring`).
+- [x] Contraste: `muted-foreground` sobre `background` ≥ 4.5:1 en ambos
       temas (verificar con DevTools o una herramienta de contraste).
-- [ ] `pnpm typecheck && pnpm lint && pnpm format:check && pnpm build`.
-- [ ] Autocrítica anti-patrones: recorrer cada pantalla y marcar
+- [x] `pnpm typecheck && pnpm lint && pnpm format:check && pnpm build`.
+- [x] Autocrítica anti-patrones: recorrer cada pantalla y marcar
       cualquier card-idéntica, eyebrow, meta-string con `·`, gradiente
       o sombra decorativa que haya quedado.
 

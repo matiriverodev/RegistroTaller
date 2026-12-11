@@ -32,7 +32,7 @@ function describirEquipo(orden: OrdenConRelaciones): string {
   const equipo = orden.equipos;
   if (!equipo) return "—";
   const detalle = [equipo.marca, equipo.modelo].filter(Boolean).join(" ");
-  return `${equipo.tipo}${detalle ? ` ${detalle}` : ""} · ${equipo.codigo_interno}`;
+  return `${equipo.tipo}${detalle ? ` ${detalle}` : ""}`;
 }
 
 function coincide(orden: OrdenConRelaciones, termino: string): boolean {
@@ -182,12 +182,20 @@ export default async function OrdenesPage({ searchParams }: PageProps<"/">) {
                       <td className="px-4 py-3">
                         <Link
                           href={`/ordenes/${orden.id}`}
-                          className="font-mono text-base font-semibold underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline"
+                          className="font-mono text-base font-semibold underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:underline"
                         >
                           {String(orden.numero).padStart(6, "0")}
                         </Link>
                       </td>
-                      <td className="px-4 py-3">{describirEquipo(orden)}</td>
+                      <td className="px-4 py-3">
+                        {describirEquipo(orden)}
+                        {orden.equipos ? (
+                          <span className="font-mono text-muted-foreground">
+                            {" "}
+                            · {orden.equipos.codigo_interno}
+                          </span>
+                        ) : null}
+                      </td>
                       <td className="px-4 py-3">
                         <div>{orden.clientes?.nombre ?? "—"}</div>
                         <div className="text-xs text-muted-foreground">
