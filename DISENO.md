@@ -488,7 +488,9 @@ solo. Orden estricto: cada fase asume las anteriores.
 - **Riesgo**: es la fase más grande — si crece mucho, separar en 4a
   (encabezado + stepper + timeline) y 4b (secciones de trabajo).
 
-### Fase 5 — Resto de pantallas
+### Fase 5 — Resto de pantallas — en PR
+
+> Estado: implementada en [PR #25](https://github.com/matiriverodev/RegistroTaller/pull/25).
 
 - `ordenes/nueva/`: secciones con títulos, submit `lg`.
 - `equipos/[id]/page.tsx`: header con código mono + tabla estilo tablero.
