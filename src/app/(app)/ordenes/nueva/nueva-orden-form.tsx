@@ -3,14 +3,8 @@
 import { useActionState, useMemo, useState } from "react";
 
 import { crearOrden } from "@/lib/actions/ordenes";
+import { Seccion } from "@/components/orden/seccion";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -73,16 +67,13 @@ export function NuevaOrdenForm({
   const mostrarCamposEquipo = clienteNuevo || (clienteId !== "" && equipoNuevo);
 
   return (
-    <form action={formAction} className="flex flex-col gap-6">
+    <form action={formAction} className="flex flex-col gap-8">
       {/* Cliente */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Cliente</CardTitle>
-          <CardDescription>
-            Buscalo por nombre o teléfono, o cargá uno nuevo.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+      <Seccion
+        titulo="Cliente"
+        descripcion="Buscalo por nombre o teléfono, o cargá uno nuevo."
+      >
+        <div className="flex flex-col gap-4">
           {!clienteNuevo ? (
             <>
               <Input
@@ -165,18 +156,15 @@ export function NuevaOrdenForm({
           {clienteId && !clienteNuevo ? (
             <input type="hidden" name="cliente_id" value={clienteId} />
           ) : null}
-        </CardContent>
-      </Card>
+        </div>
+      </Seccion>
 
       {/* Equipo */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Equipo</CardTitle>
-          <CardDescription>
-            Elegí un equipo ya registrado del cliente o cargá uno nuevo.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+      <Seccion
+        titulo="Equipo"
+        descripcion="Elegí un equipo ya registrado del cliente o cargá uno nuevo."
+      >
+        <div className="flex flex-col gap-4">
           {clienteNuevo ? null : (
             <select
               aria-label="Equipo"
@@ -261,18 +249,15 @@ export function NuevaOrdenForm({
           ) : equipoNuevo ? (
             <input type="hidden" name="equipo_nuevo" value="on" />
           ) : null}
-        </CardContent>
-      </Card>
+        </div>
+      </Seccion>
 
       {/* Orden */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Orden de reparación</CardTitle>
-          <CardDescription>
-            La falla reportada por el cliente al entregar el equipo.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+      <Seccion
+        titulo="Orden de reparación"
+        descripcion="La falla reportada por el cliente al entregar el equipo."
+      >
+        <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="falla_reportada" className="text-sm font-medium">
               Falla reportada *
@@ -306,8 +291,8 @@ export function NuevaOrdenForm({
               />
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </Seccion>
 
       {estado?.error ? (
         <p className="text-sm text-destructive" role="alert">
@@ -316,8 +301,8 @@ export function NuevaOrdenForm({
       ) : null}
 
       <div>
-        <Button type="submit" disabled={pendiente}>
-          {pendiente ? "Registrando…" : "Registrar ingreso"}
+        <Button type="submit" size="lg" disabled={pendiente}>
+          {pendiente ? "Creando…" : "Crear orden"}
         </Button>
       </div>
     </form>

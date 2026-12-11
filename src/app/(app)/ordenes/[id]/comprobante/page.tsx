@@ -4,14 +4,13 @@ import { notFound } from "next/navigation";
 import { ArrowLeftIcon } from "lucide-react";
 
 import { BotonImprimir } from "@/app/(app)/ordenes/[id]/comprobante/boton-imprimir";
+import { TALLER } from "@/config/taller";
 import { requireUsuario } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { etiquetaEstado } from "@/config/estados";
 import { formatearPesos } from "@/lib/formato";
 import type { Database, Tables } from "@/lib/supabase/database.types";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 type TipoComprobante = "ingreso" | "entrega";
 
@@ -37,6 +36,23 @@ function describirEquipo(equipo: OrdenComprobante["equipos"]): string {
   if (!equipo) return "—";
   const detalle = [equipo.marca, equipo.modelo].filter(Boolean).join(" ");
   return `${equipo.tipo}${detalle ? ` ${detalle}` : ""} · ${equipo.codigo_interno}`;
+}
+
+// Documento "papel": fondo blanco y texto neutro siempre, incluso con el
+// tema oscuro activo, porque se imprime.
+function Dato({
+  etiqueta,
+  children,
+}: {
+  etiqueta: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid gap-0.5">
+      <h2 className="text-xs font-medium text-neutral-500">{etiqueta}</h2>
+      <div className="text-sm whitespace-pre-wrap">{children}</div>
+    </div>
+  );
 }
 
 export async function generateMetadata({
@@ -104,96 +120,101 @@ export default async function ComprobantePage({
         </div>
       </div>
 
-      <Card className="mx-auto w-full max-w-2xl print:border-0 print:shadow-none">
-        <CardHeader className="text-center">
-          <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
-            RegistroTaller
-          </p>
-          <CardTitle className="text-2xl">{titulo}</CardTitle>
-          <p className="text-lg font-semibold">
-            Orden N° {String(orden.numero).padStart(6, "0")}
-          </p>
-          <Badge variant="secondary" className="mx-auto w-fit">
-            {etiquetaEstado(orden.estado)}
-          </Badge>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6 text-sm">
-          <section className="grid gap-1">
-            <h2 className="font-semibold">Cliente</h2>
-            <p>{orden.clientes?.nombre ?? "—"}</p>
-            <p className="text-muted-foreground">
-              {orden.clientes?.telefono ?? ""}
-              {orden.clientes?.email ? ` · ${orden.clientes.email}` : ""}
+      <article className="mx-auto w-full max-w-2xl rounded-xl border border-neutral-200 bg-white p-6 text-neutral-900 sm:p-8 print:rounded-none print:border-0 print:p-0">
+        <header className="flex items-start justify-between gap-6 border-b border-neutral-200 pb-5">
+          <div className="flex flex-col gap-1">
+            <h1 className="font-mono text-4xl font-semibold tracking-tight">
+              OT {String(orden.numero).padStart(6, "0")}
+            </h1>
+            <p className="text-sm text-neutral-500">{titulo}</p>
+            <p className="text-xs text-neutral-500">
+              Estado: {etiquetaEstado(orden.estado)}
             </p>
-          </section>
-
-          <section className="grid gap-1">
-            <h2 className="font-semibold">Equipo</h2>
-            <p>{describirEquipo(orden.equipos)}</p>
-            {orden.equipos?.numero_serie ? (
-              <p className="text-muted-foreground">
-                Número de serie: {orden.equipos.numero_serie}
-              </p>
+          </div>
+          <div className="text-right text-sm">
+            <p className="font-semibold">{TALLER.nombre}</p>
+            <p className="text-neutral-500">{TALLER.subtitulo}</p>
+            {TALLER.direccion ? (
+              <p className="text-neutral-500">{TALLER.direccion}</p>
             ) : null}
-          </section>
+            {TALLER.telefono ? (
+              <p className="text-neutral-500">{TALLER.telefono}</p>
+            ) : null}
+          </div>
+        </header>
 
-          <section className="grid gap-1">
-            <h2 className="font-semibold">Falla reportada</h2>
-            <p className="whitespace-pre-wrap">{orden.falla_reportada}</p>
-          </section>
+        <div className="flex flex-col gap-5 pt-5">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Dato etiqueta="Cliente">
+              <p className="font-medium">{orden.clientes?.nombre ?? "—"}</p>
+              <p className="text-neutral-500">
+                {orden.clientes?.telefono ?? ""}
+                {orden.clientes?.email ? ` · ${orden.clientes.email}` : ""}
+              </p>
+            </Dato>
+            <Dato etiqueta="Equipo">
+              <p>{describirEquipo(orden.equipos)}</p>
+              {orden.equipos?.numero_serie ? (
+                <p className="font-mono text-xs text-neutral-500">
+                  Serie: {orden.equipos.numero_serie}
+                </p>
+              ) : null}
+            </Dato>
+          </div>
 
-          <section className="grid gap-1">
-            <h2 className="font-semibold">Accesorios entregados</h2>
-            <p className="whitespace-pre-wrap">
+          <Dato etiqueta="Falla reportada">{orden.falla_reportada}</Dato>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Dato etiqueta="Accesorios entregados">
               {orden.accesorios || "Sin accesorios informados"}
-            </p>
-          </section>
-
-          <section className="grid gap-1">
-            <h2 className="font-semibold">Estado físico al ingreso</h2>
-            <p className="whitespace-pre-wrap">
+            </Dato>
+            <Dato etiqueta="Estado físico al ingreso">
               {orden.estado_fisico || "Sin observaciones"}
-            </p>
-          </section>
+            </Dato>
+          </div>
 
           {tipoComprobante === "entrega" && orden.diagnostico ? (
-            <section className="grid gap-1">
-              <h2 className="font-semibold">Trabajo realizado</h2>
-              <p className="whitespace-pre-wrap">{orden.diagnostico}</p>
-            </section>
+            <Dato etiqueta="Trabajo realizado">{orden.diagnostico}</Dato>
           ) : null}
 
           {tipoComprobante === "entrega" && ultimoPresupuesto ? (
-            <section className="grid gap-1">
-              <h2 className="font-semibold">Presupuesto</h2>
+            <Dato etiqueta="Presupuesto">
               <p>
-                Versión {ultimoPresupuesto.version} ·{" "}
-                {formatearPesos(ultimoPresupuesto.total)}
+                <span className="font-mono">v{ultimoPresupuesto.version}</span>{" "}
+                ·{" "}
+                <span className="font-mono">
+                  {formatearPesos(ultimoPresupuesto.total)}
+                </span>
                 {ultimoPresupuesto.respuesta === "aprobado"
                   ? " (aprobado por el cliente)"
                   : ""}
               </p>
-            </section>
+            </Dato>
           ) : null}
 
-          <section className="grid gap-1">
-            <h2 className="font-semibold">Fechas</h2>
-            <p>Ingreso: {fechaLarga(orden.creado_en)}</p>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Dato etiqueta="Ingreso">
+              <span className="font-mono">{fechaLarga(orden.creado_en)}</span>
+            </Dato>
             {orden.retirada_en ? (
-              <p>Retiro: {fechaLarga(orden.retirada_en)}</p>
+              <Dato etiqueta="Retiro">
+                <span className="font-mono">
+                  {fechaLarga(orden.retirada_en)}
+                </span>
+              </Dato>
             ) : null}
-          </section>
+          </div>
 
-          <section className="mt-8 grid grid-cols-2 gap-8">
-            <div className="border-t pt-2 text-center text-muted-foreground">
+          <div className="mt-6 grid grid-cols-2 gap-8">
+            <div className="border-t border-neutral-300 pt-2 text-center text-xs text-neutral-500">
               Firma del cliente
             </div>
-            <div className="border-t pt-2 text-center text-muted-foreground">
+            <div className="border-t border-neutral-300 pt-2 text-center text-xs text-neutral-500">
               Firma del taller
             </div>
-          </section>
-        </CardContent>
-      </Card>
+          </div>
+        </div>
+      </article>
     </div>
   );
 }

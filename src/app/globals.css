@@ -178,3 +178,10 @@
     @apply font-sans;
   }
 }
+
+@media print {
+  @page {
+    size: A4;
+    margin: 18mm;
+  }
+}

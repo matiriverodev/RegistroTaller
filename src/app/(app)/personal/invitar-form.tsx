@@ -58,7 +58,7 @@ export function InvitarForm() {
         </p>
       ) : null}
       {estado?.exito ? (
-        <p className="text-sm text-green-600" role="status">
+        <p className="text-sm text-estado-reparacion" role="status">
           {estado.exito}
         </p>
       ) : null}
