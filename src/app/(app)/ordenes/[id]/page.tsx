@@ -12,6 +12,8 @@ import {
 } from "@/app/(app)/ordenes/[id]/fotos-orden";
 import { PresupuestoForm } from "@/app/(app)/ordenes/[id]/presupuesto-form";
 import { ResponderPresupuesto } from "@/app/(app)/ordenes/[id]/responder-presupuesto";
+import { Seccion } from "@/components/orden/seccion";
+import { StepperEstados } from "@/components/orden/stepper-estados";
 import { requireUsuario } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatearPesos } from "@/lib/formato";
@@ -31,7 +33,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 
 type OrdenDetalle = Tables<"ordenes"> & {
   equipos: Pick<
@@ -39,6 +40,7 @@ type OrdenDetalle = Tables<"ordenes"> & {
     "id" | "tipo" | "marca" | "modelo" | "numero_serie" | "codigo_interno"
   > | null;
   clientes: Pick<Tables<"clientes">, "nombre" | "telefono" | "email"> | null;
+  perfiles: { nombre: string } | null;
 };
 
 type EventoHistorial = {
@@ -96,7 +98,7 @@ const etiquetaTipoItem: Record<
 function describirEquipo(equipo: OrdenDetalle["equipos"]): string {
   if (!equipo) return "—";
   const detalle = [equipo.marca, equipo.modelo].filter(Boolean).join(" ");
-  return `${equipo.tipo}${detalle ? ` ${detalle}` : ""} · ${equipo.codigo_interno}`;
+  return `${equipo.tipo}${detalle ? ` ${detalle}` : ""}`;
 }
 
 function fechaHora(iso: string): string {
@@ -105,6 +107,12 @@ function fechaHora(iso: string): string {
     timeStyle: "short",
   });
 }
+
+function fecha(iso: string): string {
+  return new Date(iso).toLocaleDateString("es-AR");
+}
+
+const claseBadgeHistorial = "h-4 px-1.5 text-[10px]";
 
 export async function generateMetadata({
   params,
@@ -123,7 +131,7 @@ export default async function OrdenDetallePage({
   const { data: orden } = await supabase
     .from("ordenes")
     .select(
-      "*, equipos(id, tipo, marca, modelo, numero_serie, codigo_interno), clientes(nombre, telefono, email)",
+      "*, equipos(id, tipo, marca, modelo, numero_serie, codigo_interno), clientes(nombre, telefono, email), perfiles(nombre)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -206,19 +214,23 @@ export default async function OrdenDetallePage({
     ultimoPresupuesto?.respuesta === "pendiente";
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-4">
         <Button variant="ghost" size="sm" className="w-fit" asChild>
           <Link href="/">
             <ArrowLeftIcon />
             Órdenes
           </Link>
         </Button>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Orden {String(orden.numero).padStart(6, "0")}
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h1 className="font-mono text-4xl font-semibold tracking-tight">
+            OT {String(orden.numero).padStart(6, "0")}
           </h1>
-          <Badge variant={varianteEstado(orden.estado)}>
+          <Badge
+            variant={varianteEstado(orden.estado)}
+            className="h-6 px-2.5 text-sm"
+          >
             {etiquetaEstado(orden.estado)}
           </Badge>
           <div className="ml-auto flex gap-2 print:hidden">
@@ -234,106 +246,71 @@ export default async function OrdenDetallePage({
             </Button>
           </div>
         </div>
-        <p className="text-sm text-muted-foreground">
-          Ingresada el {fechaHora(orden.creado_en)}
-          {orden.retirada_en
-            ? ` · Cerrada el ${fechaHora(orden.retirada_en)}`
-            : ""}
-        </p>
-      </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Cliente</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-1 text-sm">
-            <p className="font-medium">{orden.clientes?.nombre ?? "—"}</p>
-            <p className="text-muted-foreground">
-              {orden.clientes?.telefono ?? ""}
-            </p>
-            {orden.clientes?.email ? (
-              <p className="text-muted-foreground">{orden.clientes.email}</p>
-            ) : null}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Equipo</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-1 text-sm">
-            <p className="font-medium">{describirEquipo(orden.equipos)}</p>
-            {orden.equipos?.numero_serie ? (
-              <p className="text-muted-foreground">
-                Serie: {orden.equipos.numero_serie}
-              </p>
-            ) : null}
+        <div className="flex flex-col gap-1 text-sm">
+          <p>
+            {describirEquipo(orden.equipos)}
             {orden.equipos ? (
-              <p>
+              <>
+                {" · "}
                 <Link
                   href={`/equipos/${orden.equipos.id}`}
-                  className="text-sm text-primary underline-offset-4 hover:underline"
+                  className="font-mono underline-offset-4 hover:underline"
                 >
-                  Ver historial del equipo
+                  {orden.equipos.codigo_interno}
                 </Link>
-              </p>
+              </>
             ) : null}
-          </CardContent>
-        </Card>
+            {orden.equipos?.numero_serie ? (
+              <span className="text-muted-foreground">
+                {" "}
+                · Serie: {orden.equipos.numero_serie}
+              </span>
+            ) : null}
+          </p>
+          <p>{orden.clientes?.nombre ?? "—"}</p>
+          <p className="font-mono text-xs text-muted-foreground">
+            Ingreso: {fecha(orden.creado_en)}
+            {orden.perfiles?.nombre
+              ? ` · Recepción: ${orden.perfiles.nombre}`
+              : ""}
+            {orden.retirada_en ? ` · Retiro: ${fecha(orden.retirada_en)}` : ""}
+          </p>
+        </div>
+
+        <StepperEstados estadoActual={orden.estado} />
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Orden de reparación</CardTitle>
-          <CardDescription>Datos cargados en la recepción.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4 text-sm">
+      <Seccion titulo="Datos de la orden">
+        <div>
+          <h3 className="text-xs font-medium text-muted-foreground">
+            Falla reportada
+          </h3>
+          <p className="whitespace-pre-wrap">{orden.falla_reportada}</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <p className="font-medium">Falla reportada</p>
-            <p className="whitespace-pre-wrap text-muted-foreground">
-              {orden.falla_reportada}
-            </p>
-          </div>
-          <Separator />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <p className="font-medium">Accesorios</p>
-              <p className="whitespace-pre-wrap text-muted-foreground">
-                {orden.accesorios || "—"}
-              </p>
-            </div>
-            <div>
-              <p className="font-medium">Estado físico</p>
-              <p className="whitespace-pre-wrap text-muted-foreground">
-                {orden.estado_fisico || "—"}
-              </p>
-            </div>
-          </div>
-          <Separator />
-          <div>
-            <p className="font-medium">Diagnóstico</p>
-            <DiagnosticoEditor
-              ordenId={orden.id}
-              diagnostico={orden.diagnostico}
-              editable={puedeEditarTecnico}
-            />
+            <h3 className="text-xs font-medium text-muted-foreground">
+              Accesorios
+            </h3>
+            <p className="whitespace-pre-wrap">{orden.accesorios || "—"}</p>
           </div>
           <div>
-            <p className="font-medium">Pruebas</p>
-            <CampoTextoEditor
-              ordenId={orden.id}
-              campo="pruebas"
-              valor={orden.pruebas}
-              editable={puedeEditarTecnico}
-              placeholder="Qué se probó y con qué resultado…"
-              etiquetaEditar="Editar pruebas"
-              etiquetaGuardar="Guardar"
-              accion={guardarPruebas}
-            />
+            <h3 className="text-xs font-medium text-muted-foreground">
+              Estado físico
+            </h3>
+            <p className="whitespace-pre-wrap">{orden.estado_fisico || "—"}</p>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </Seccion>
+
+      <Seccion titulo="Diagnóstico">
+        <DiagnosticoEditor
+          ordenId={orden.id}
+          diagnostico={orden.diagnostico}
+          editable={puedeEditarTecnico}
+        />
+      </Seccion>
 
       {listaPresupuestos.length > 0 || puedePresupuestar ? (
         <Card>
@@ -356,15 +333,17 @@ export default async function OrdenDetallePage({
                   className="flex flex-col gap-3 rounded-lg border p-4"
                 >
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-medium">Versión {presupuesto.version}</p>
+                    <p className="font-mono font-medium">
+                      v{presupuesto.version}
+                    </p>
                     <Badge variant={varianteRespuesta[presupuesto.respuesta]}>
                       {etiquetaRespuesta[presupuesto.respuesta]}
                     </Badge>
-                    <span className="ml-auto text-sm font-medium">
+                    <span className="ml-auto font-mono text-sm font-medium">
                       {formatearPesos(presupuesto.total)}
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="font-mono text-xs text-muted-foreground">
                     Creado el {fechaHora(presupuesto.creado_en)}
                     {presupuesto.respondido_en
                       ? ` · Respondido el ${fechaHora(presupuesto.respondido_en)}`
@@ -373,7 +352,7 @@ export default async function OrdenDetallePage({
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b text-left text-muted-foreground">
+                        <tr className="border-b text-left text-xs text-muted-foreground">
                           <th className="py-2 pr-4 font-medium">Tipo</th>
                           <th className="py-2 pr-4 font-medium">Descripción</th>
                           <th className="py-2 pr-4 text-right font-medium">
@@ -394,13 +373,13 @@ export default async function OrdenDetallePage({
                               {etiquetaTipoItem[item.tipo]}
                             </td>
                             <td className="py-2 pr-4">{item.descripcion}</td>
-                            <td className="py-2 pr-4 text-right">
+                            <td className="py-2 pr-4 text-right font-mono">
                               {item.cantidad}
                             </td>
-                            <td className="py-2 pr-4 text-right">
+                            <td className="py-2 pr-4 text-right font-mono">
                               {formatearPesos(item.precio_unitario)}
                             </td>
-                            <td className="py-2 text-right">
+                            <td className="py-2 text-right font-mono">
                               {formatearPesos(item.subtotal ?? 0)}
                             </td>
                           </tr>
@@ -420,27 +399,18 @@ export default async function OrdenDetallePage({
         </Card>
       ) : null}
 
-      {!cerrada ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Cambiar estado</CardTitle>
-            <CardDescription>
-              Solo se muestran las transiciones disponibles para tu rol. La base
-              valida los requisitos de cada cambio.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <AccionesEstado
-              ordenId={orden.id}
-              transiciones={transicionesVisibles.map((t) => ({
-                hacia: t.hacia,
-                etiqueta: etiquetaEstado(t.hacia),
-                variante: varianteEstado(t.hacia),
-              }))}
-            />
-          </CardContent>
-        </Card>
-      ) : null}
+      <Seccion titulo="Pruebas realizadas">
+        <CampoTextoEditor
+          ordenId={orden.id}
+          campo="pruebas"
+          valor={orden.pruebas}
+          editable={puedeEditarTecnico}
+          placeholder="Qué se probó y con qué resultado…"
+          etiquetaEditar="Editar pruebas"
+          etiquetaGuardar="Guardar"
+          accion={guardarPruebas}
+        />
+      </Seccion>
 
       {fotosConUrl.length > 0 || esRecepcion ? (
         <Card>
@@ -460,81 +430,107 @@ export default async function OrdenDetallePage({
         </Card>
       ) : null}
 
+      {!cerrada ? (
+        <Seccion
+          titulo="Cambiar estado"
+          descripcion="Solo se muestran las transiciones disponibles para tu rol. La base valida los requisitos de cada cambio."
+        >
+          <AccionesEstado
+            ordenId={orden.id}
+            transiciones={transicionesVisibles.map((t) => ({
+              hacia: t.hacia,
+              etiqueta: etiquetaEstado(t.hacia),
+              variante: varianteEstado(t.hacia),
+            }))}
+          />
+        </Seccion>
+      ) : null}
+
       {otrasOrdenes && otrasOrdenes.length > 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Otras órdenes de este equipo</CardTitle>
-            <CardDescription>
-              Reparaciones anteriores del mismo equipo.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2">
+        <Seccion titulo="Otras órdenes de este equipo">
+          <ul className="flex flex-col gap-2">
             {otrasOrdenes.map((otra) => (
-              <div key={otra.id} className="flex items-center gap-3 text-sm">
+              <li key={otra.id} className="flex items-center gap-3 text-sm">
                 <Link
                   href={`/ordenes/${otra.id}`}
-                  className="font-mono underline-offset-4 hover:underline"
+                  className="font-mono font-semibold underline-offset-4 hover:underline"
                 >
                   {String(otra.numero).padStart(6, "0")}
                 </Link>
                 <Badge variant={varianteEstado(otra.estado)}>
                   {etiquetaEstado(otra.estado)}
                 </Badge>
-                <span className="text-muted-foreground">
-                  {new Date(otra.creado_en).toLocaleDateString("es-AR")}
+                <span className="font-mono text-xs text-muted-foreground">
+                  {fecha(otra.creado_en)}
                 </span>
-              </div>
+              </li>
             ))}
-          </CardContent>
-        </Card>
+          </ul>
+        </Seccion>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Historial</CardTitle>
-          <CardDescription>
-            Todos los cambios de estado de la orden, quién los hizo y cuándo.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {eventos.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Todavía no hay movimientos registrados.
-            </p>
-          ) : (
-            <ol className="flex flex-col gap-4">
-              {eventos.map((evento) => (
-                <li key={evento.id} className="flex flex-col gap-1 text-sm">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {evento.estado_anterior ? (
-                      <>
-                        <Badge variant={varianteEstado(evento.estado_anterior)}>
-                          {etiquetaEstado(evento.estado_anterior)}
-                        </Badge>
-                        <span className="text-muted-foreground">→</span>
-                      </>
-                    ) : null}
-                    <Badge variant={varianteEstado(evento.estado_nuevo)}>
-                      {etiquetaEstado(evento.estado_nuevo)}
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {fechaHora(evento.fecha)}
-                    {evento.perfiles?.nombre
-                      ? ` · ${evento.perfiles.nombre}`
-                      : ""}
-                  </p>
-                  {evento.nota ? (
-                    <p className="whitespace-pre-wrap text-muted-foreground">
-                      {evento.nota}
+      <Seccion titulo="Historial">
+        {eventos.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Todavía no hay movimientos registrados.
+          </p>
+        ) : (
+          <ol className="flex flex-col">
+            {eventos.map((evento, indice) => {
+              const ultimo = indice === eventos.length - 1;
+              const variante = varianteEstado(evento.estado_nuevo);
+              return (
+                <li
+                  key={evento.id}
+                  className="relative flex gap-3 pb-5 last:pb-0"
+                >
+                  {ultimo ? null : (
+                    <span className="absolute top-5 bottom-0 left-[3px] w-px bg-border" />
+                  )}
+                  <span
+                    className="mt-1.5 size-2 shrink-0 rounded-full"
+                    style={{
+                      backgroundColor: `var(--estado-${variante})`,
+                    }}
+                  />
+                  <div className="flex flex-1 flex-col gap-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {evento.estado_anterior ? (
+                        <>
+                          <Badge
+                            variant={varianteEstado(evento.estado_anterior)}
+                            className={claseBadgeHistorial}
+                          >
+                            {etiquetaEstado(evento.estado_anterior)}
+                          </Badge>
+                          <span className="text-muted-foreground">→</span>
+                        </>
+                      ) : null}
+                      <Badge
+                        variant={varianteEstado(evento.estado_nuevo)}
+                        className={claseBadgeHistorial}
+                      >
+                        {etiquetaEstado(evento.estado_nuevo)}
+                      </Badge>
+                    </div>
+                    <p className="font-mono text-xs text-muted-foreground">
+                      {fechaHora(evento.fecha)}
+                      {evento.perfiles?.nombre
+                        ? ` · ${evento.perfiles.nombre}`
+                        : ""}
                     </p>
-                  ) : null}
+                    {evento.nota ? (
+                      <p className="text-sm whitespace-pre-wrap text-muted-foreground">
+                        {evento.nota}
+                      </p>
+                    ) : null}
+                  </div>
                 </li>
-              ))}
-            </ol>
-          )}
-        </CardContent>
-      </Card>
+              );
+            })}
+          </ol>
+        )}
+      </Seccion>
     </div>
   );
 }
