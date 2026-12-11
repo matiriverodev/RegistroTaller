@@ -462,7 +462,9 @@ solo. Orden estricto: cada fase asume las anteriores.
 - **Hecho cuando**: login y navegación se ven como parte del sistema;
   toggle de tema sigue funcionando sin flash.
 
-### Fase 3 — Listado (`src/app/(app)/page.tsx`)
+### Fase 3 — Listado (`src/app/(app)/page.tsx`) — en PR
+
+> Estado: implementada en [PR #22](https://github.com/matiriverodev/RegistroTaller/pull/22).
 
 - Tabla → tablero (§5.2): mono, badges semánticos, fila clickeable,
   select estilizado, empty state revisado.
