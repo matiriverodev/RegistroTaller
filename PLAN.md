@@ -112,17 +112,19 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 
 ### Despliegue
 
-- [ ] **14. Deploy:** Vercel + proyecto Supabase, variables de entorno, datos de prueba, README actualizado.
+- [x] **14. Deploy:** Vercel + proyecto Supabase, variables de entorno, datos de prueba, README actualizado. ([PR #27](https://github.com/matiriverodev/RegistroTaller/pull/27))
 
 ## Notas para continuar (entorno y flujo)
 
 **Dónde está el estado:** esta lista de tareas (`[ ]`/`[~]`/`[x]` + link al PR) es la fuente de verdad. Cada tarea se hace en rama `devin/<nombre>`, PR chico a `main`, y el usuario mergea.
 
-**Tarea actual:** las 13 tareas de funcionalidad están mergeadas. En curso: **rediseño por fases** según `DISENO.md` (skill frontend-design) y **deploy a Vercel** (tarea 14, casi lista).
+**Tarea actual:** MVP completo — las 13 tareas de funcionalidad, el rediseño por fases (DISENO.md §6) y el deploy a Vercel (tarea 14) están mergeados. Producción: https://registrotaller.vercel.app
 
-**Estado del rediseño (DISENO.md §6):** Fase 0 tokens mergeada ([PR #19](https://github.com/matiriverodev/RegistroTaller/pull/19)), Fase 1 primitivos mergeada ([PR #20](https://github.com/matiriverodev/RegistroTaller/pull/20)), Fase 2 chrome y auth mergeada ([PR #21](https://github.com/matiriverodev/RegistroTaller/pull/21)), Fase 3 listado/tablero mergeada ([PR #22](https://github.com/matiriverodev/RegistroTaller/pull/22)), Fase 4a detalle mergeada ([PR #23](https://github.com/matiriverodev/RegistroTaller/pull/23)), Fase 4b secciones de trabajo mergeada ([PR #24](https://github.com/matiriverodev/RegistroTaller/pull/24)), Fase 5 resto de pantallas mergeada ([PR #25](https://github.com/matiriverodev/RegistroTaller/pull/25)), Fase 6 verificación transversal en PR ([PR #26](https://github.com/matiriverodev/RegistroTaller/pull/26)) — con eso el rediseño queda completo. Pendiente: **deploy a Vercel** (tarea 14).
+**Estado del rediseño (DISENO.md §6):** completo — fases 0 a 6 mergeadas ([PR #19](https://github.com/matiriverodev/RegistroTaller/pull/19)–[#26](https://github.com/matiriverodev/RegistroTaller/pull/26)).
 
-**Producción (Supabase cloud):** proyecto `registro-taller` ref `mdlbweujqxghpicpolue` (región sa-east-1, org "matirivero test"). Esquema migrado, datos de prueba cargados. Admin: `admin@registrotaller.com` / `72KJaGkWHPiwmQVHM1Dh`. Perfiles de entorno: `.env.local` → local (`pnpm dev`), `.env.production.local` → nube (`pnpm dev:prod`, `pnpm build:prod`); ambos gitignored. En Vercel hay que cargar las 4 variables (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_APP_URL` con el dominio real). MCP de Supabase configurado (`.devin/mcp_config.local.json`, OAuth).
+**Producción (Supabase cloud):** proyecto `registro-taller` ref `mdlbweujqxghpicpolue` (región sa-east-1, org "matirivero test"). Esquema migrado, datos de prueba cargados. Admin: `admin@registrotaller.com` / `72KJaGkWHPiwmQVHM1Dh`. Perfiles de entorno: `.env.local` → local (`pnpm dev`), `.env.production.local` → nube (`pnpm dev:prod`, `pnpm build:prod`); ambos gitignored. Las 4 variables de Vercel (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_APP_URL`) ya están cargadas en el proyecto `registrotaller`. MCP de Supabase configurado (`.devin/mcp_config.local.json`, OAuth).
+
+**Deploy Vercel (completado):** proyecto `registrotaller` (`prj_ZiqZdRHOImuOjjTz9QpTtLWvkP5P`) en el team `matirivero-projects`, vinculado a `matiriverodev/RegistroTaller` con rama de producción `main` — cada push a main despliega solo. Dominio: https://registrotaller.vercel.app (verificado: login OK contra Supabase cloud). Las 4 variables de entorno están cargadas (targets production + preview). **Pendiente menor:** configurar en Supabase Auth el Site URL (`https://registrotaller.vercel.app`) y la redirect URL `https://registrotaller.vercel.app/auth/confirm` para que funcionen los emails de invitación/recuperación (el MCP de Supabase pidió OAuth pendiente; también se puede hacer a mano en Dashboard → Authentication → URL Configuration).
 
 **Usuarios de prueba** (seed local, password `registro123`): `admin@registrotaller.local`, `recepcion@registrotaller.local`, `tecnico@registrotaller.local`. Extra: `tecnico3@registrotaller.local` / `clave12345`. Mailpit en `http://127.0.0.1:54324`, Studio en `54323`.
 

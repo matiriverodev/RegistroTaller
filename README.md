@@ -31,7 +31,9 @@ Así, cuando un cliente consulta, el taller puede informarle en qué estado est�
 
 ## Estado del proyecto
 
-MVP funcional completo (ver `PLAN.md`): acceso por roles, órdenes de punta a punta, presupuestos, fotos, comprobantes e historial por equipo. Pendiente el despliegue a producción (Vercel + Supabase remoto).
+MVP funcional completo (ver `PLAN.md`): acceso por roles, órdenes de punta a punta, presupuestos, fotos, comprobantes e historial por equipo.
+
+**Producción:** https://registrotaller.vercel.app — proyecto Vercel `registrotaller` vinculado al repo de GitHub; cada push a `main` despliega automáticamente. La base de datos es el proyecto Supabase `registro-taller` en la nube.
 
 ## Stack
 
@@ -61,7 +63,7 @@ La app convive con dos perfiles de Supabase sin pisarse:
 
 - **`pnpm dev`** usa `.env.local` → Supabase local (Docker).
 - **`pnpm build && pnpm start`** usa `.env.production.local` → proyecto Supabase en la nube. Next.js le da prioridad sobre `.env.local` solo en builds de producción.
-- **Vercel** usa las variables configuradas en el dashboard del proyecto (nunca van al repo).
+- **Vercel** usa las variables configuradas en el dashboard del proyecto (nunca van al repo): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` y `NEXT_PUBLIC_APP_URL` (`https://registrotaller.vercel.app`).
 
 Ver `.env.example` para el detalle.
 
