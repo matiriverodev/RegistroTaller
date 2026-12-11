@@ -133,7 +133,7 @@ export default async function EquipoPage({
                         <td className="px-4 py-3">
                           <Link
                             href={`/ordenes/${orden.id}`}
-                            className="font-mono text-base font-semibold underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline"
+                            className="font-mono text-base font-semibold underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:underline"
                           >
                             {String(orden.numero).padStart(6, "0")}
                           </Link>
