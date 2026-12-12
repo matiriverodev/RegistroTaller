@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { requireUsuario, type RolUsuario } from "@/lib/auth";
+import { requireUsuario } from "@/lib/auth";
+import { nombresRol } from "@/config/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   Card,
@@ -15,12 +16,6 @@ import { FilaPersonal } from "./fila-personal";
 
 export const metadata: Metadata = {
   title: "Personal",
-};
-
-const nombresRol: Record<RolUsuario, string> = {
-  admin: "Administrador",
-  recepcion: "Recepción",
-  tecnico: "Técnico",
 };
 
 export default async function PersonalPage() {

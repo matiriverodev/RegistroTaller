@@ -122,13 +122,15 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 
 **Estado del rediseño (DISENO.md §6):** completo — fases 0 a 6 mergeadas ([PR #19](https://github.com/matiriverodev/RegistroTaller/pull/19)–[#26](https://github.com/matiriverodev/RegistroTaller/pull/26)).
 
-**Producción (Supabase cloud):** proyecto `registro-taller` ref `mdlbweujqxghpicpolue` (región sa-east-1, org "matirivero test"). Esquema migrado, datos de prueba cargados. Admin: `admin@registrotaller.com` / `72KJaGkWHPiwmQVHM1Dh`. Perfiles de entorno: `.env.local` → local (`pnpm dev`), `.env.production.local` → nube (`pnpm dev:prod`, `pnpm build:prod`); ambos gitignored. Las 4 variables de Vercel (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_APP_URL`) ya están cargadas en el proyecto `registrotaller`. MCP de Supabase configurado (`.devin/mcp_config.local.json`, OAuth).
+**Producción (Supabase cloud):** proyecto `registro-taller` ref `mdlbweujqxghpicpolue` (región sa-east-1, org "matirivero test"). Esquema migrado, datos de prueba cargados. Admin: `admin@registrotaller.com` (la contraseña no se guarda en el repo). Perfiles de entorno: `.env.local` → local (`pnpm dev`), `.env.production.local` → nube (`pnpm dev:prod`, `pnpm build:prod`); ambos gitignored. Las 4 variables de Vercel (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_APP_URL`) ya están cargadas en el proyecto `registrotaller`. MCP de Supabase configurado (`.devin/mcp_config.local.json`, OAuth).
 
 **Deploy Vercel (completado):** proyecto `registrotaller` (`prj_ZiqZdRHOImuOjjTz9QpTtLWvkP5P`) en el team `matirivero-projects`, vinculado a `matiriverodev/RegistroTaller` con rama de producción `main` — cada push a main despliega solo. Dominio: https://registrotaller.vercel.app (verificado: login OK contra Supabase cloud). Las 4 variables de entorno están cargadas (targets production + preview). Auth de Supabase configurado en producción: Site URL `https://registrotaller.vercel.app` y redirect `https://registrotaller.vercel.app/auth/confirm` (verificado: `/auth/v1/verify` redirige al dominio de Vercel). El MCP de Supabase está autenticado pero su token no tiene scopes de `auth_config`; para futuros cambios de Auth usar el Dashboard → Authentication → URL Configuration.
 
 **Usuarios de prueba** (seed local, password `registro123`): `admin@registrotaller.local`, `recepcion@registrotaller.local`, `tecnico@registrotaller.local`. Extra: `tecnico3@registrotaller.local` / `clave12345`. Mailpit en `http://127.0.0.1:54324`, Studio en `54323`.
 
 **Entorno local (WSL):**
+
+- **Nunca guardar contraseñas ni credenciales de producción en archivos del repo** (PLAN.md, README, código, seeds): usar `.env*.local` (gitignored) o un gestor de contraseñas. Si una credencial llegó a commitearse, hay que rotarla — borrarla del archivo no alcanza porque queda en el historial de git.
 
 - Node 22 en `~/.nvm/versions/node/v22.22.3`; `pnpm` no está en PATH → usar `corepack pnpm` o el binario en `~/.cache/node/corepack/...` con PATH de Node 22.
 - Docker requiere `sg docker -c '...'`; Supabase local corre con `pnpm supabase:start` / `db:reset`; `db:types` regenera tipos.

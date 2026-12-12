@@ -1,15 +1,11 @@
 import Link from "next/link";
+import { KeyRoundIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cerrarSesion } from "@/lib/actions/auth";
-import { getUsuarioActual, type RolUsuario } from "@/lib/auth";
-
-const nombresRol: Record<RolUsuario, string> = {
-  admin: "Administrador",
-  recepcion: "Recepción",
-  tecnico: "Técnico",
-};
+import { getUsuarioActual } from "@/lib/auth";
+import { nombresRol } from "@/config/roles";
 
 // Muestra el usuario logueado (nombre, rol y cierre de sesión) o el enlace
 // para iniciar sesión. Se renderiza dentro de un <Suspense> desde el layout.
@@ -37,6 +33,12 @@ export async function UsuarioHeader() {
           {nombresRol[usuario.rol]}
         </Badge>
       </div>
+      <Button variant="ghost" size="sm" asChild>
+        <Link href="/cuenta" aria-label="Cambiar contraseña">
+          <KeyRoundIcon className="sm:hidden" />
+          <span className="hidden sm:inline">Cambiar contraseña</span>
+        </Link>
+      </Button>
       <form action={cerrarSesion}>
         <Button type="submit" variant="ghost" size="sm">
           Cerrar sesión
