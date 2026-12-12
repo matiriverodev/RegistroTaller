@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { AuthShell } from "@/components/auth/auth-shell";
-import { RestablecerForm } from "./restablecer-form";
+import { RestablecerForm } from "@/components/auth/restablecer-form";
 
 export const metadata: Metadata = {
   title: "Crear contraseña",

@@ -7,3 +7,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Reglas del proyecto
+
+- **Nunca guardar contraseñas ni credenciales de producción en archivos del repo** (PLAN.md, README, código, seeds). Usar `.env*.local` (gitignored) o un gestor de contraseñas. Si una credencial llegó a commitearse, hay que rotarla — borrarla del archivo no alcanza porque queda en el historial de git.
