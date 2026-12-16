@@ -139,3 +139,7 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 - Si el dev server no refleja cambios de `globals.css` u otros archivos globales, borrar `.next/dev` y reiniciar (caché de Turbopack puede quedar vieja tras cambiar de rama).
 - `.env.local` tiene claves locales + `SUPABASE_SECRET_KEY` + `NEXT_PUBLIC_APP_URL` (no commiteado).
 - Migraciones en `supabase/migrations/`; tipos en `src/types/database.types.ts` (regenerar con `pnpm db:types` tras migrar).
+
+**Correcciones:**
+
+- **Editor de campos de texto (diagnóstico y pruebas):** `CampoTextoEditor` (`src/app/(app)/ordenes/[id]/campo-texto-editor.tsx`) quedaba en modo edición después de guardar — el área seguía editable y el botón mostraba "Guardar" otra vez. Causa: el estado local `editando` nunca se reseteaba al resolver la acción. Fix: ajuste de estado durante el render que detecta el nuevo `estado` de `useActionState` sin `error` y cierra la edición (patrón "adjusting state during render"; el lint prohíbe `setState` dentro de `useEffect`).

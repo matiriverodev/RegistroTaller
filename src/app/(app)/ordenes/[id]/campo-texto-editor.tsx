@@ -37,6 +37,14 @@ export function CampoTextoEditor({
   const [editando, setEditando] = useState(false);
   const [texto, setTexto] = useState(valor ?? "");
 
+  const [prevEstado, setPrevEstado] = useState(estado);
+  if (estado !== prevEstado) {
+    setPrevEstado(estado);
+    if (estado && !estado.error) {
+      setEditando(false);
+    }
+  }
+
   if (!editable) {
     return (
       <p className="whitespace-pre-wrap text-muted-foreground">
