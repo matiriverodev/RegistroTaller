@@ -1,9 +1,17 @@
+import { ErrorLectura } from "@/components/orden/error-lectura";
+import { Paginacion } from "@/components/orden/paginacion";
+import {
+  paginaValida,
+  registrarErrorLectura,
+  TAMANO_PAGINA,
+} from "@/lib/lecturas";
 import Link from "next/link";
 import { SearchIcon, ClipboardListIcon, PlusIcon } from "lucide-react";
 
 import { requireUsuario } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
+  estadosOrden,
   esEstadoOrden,
   etiquetaEstado,
   varianteEstado,
@@ -20,10 +28,13 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
-type OrdenConRelaciones = Tables<"ordenes"> & {
+type OrdenConRelaciones = Pick<
+  Tables<"ordenes">,
+  "id" | "numero" | "estado" | "creado_en"
+> & {
   equipos: Pick<
     Tables<"equipos">,
-    "tipo" | "marca" | "modelo" | "numero_serie" | "codigo_interno"
+    "tipo" | "marca" | "modelo" | "codigo_interno"
   > | null;
   clientes: Pick<Tables<"clientes">, "nombre" | "telefono"> | null;
 };
@@ -33,19 +44,6 @@ function describirEquipo(orden: OrdenConRelaciones): string {
   if (!equipo) return "—";
   const detalle = [equipo.marca, equipo.modelo].filter(Boolean).join(" ");
   return `${equipo.tipo}${detalle ? ` ${detalle}` : ""}`;
-}
-
-function coincide(orden: OrdenConRelaciones, termino: string): boolean {
-  if (!termino) return true;
-  const eq = orden.equipos;
-  const cl = orden.clientes;
-  return (
-    String(orden.numero) === termino ||
-    (eq?.codigo_interno.toLowerCase().includes(termino) ?? false) ||
-    (eq?.numero_serie?.toLowerCase().includes(termino) ?? false) ||
-    (cl?.nombre.toLowerCase().includes(termino) ?? false) ||
-    (cl?.telefono.toLowerCase().includes(termino) ?? false)
-  );
 }
 
 export default async function OrdenesPage({ searchParams }: PageProps<"/">) {
@@ -60,21 +58,25 @@ export default async function OrdenesPage({ searchParams }: PageProps<"/">) {
   const puedeIngresar = usuario.rol === "recepcion" || usuario.rol === "admin";
 
   const supabase = await createClient();
-  let consulta = supabase
-    .from("ordenes")
+  const pagina = paginaValida(params.pagina);
+  const inicio = (pagina - 1) * TAMANO_PAGINA;
+  // Una fila extra permite mostrar Siguiente sin contar todas las coincidencias.
+  const { data, error } = await supabase
+    .rpc("buscar_ordenes", {
+      p_texto: q,
+      p_estado: estado || undefined,
+    })
     .select(
-      "*, equipos(tipo, marca, modelo, numero_serie, codigo_interno), clientes(nombre, telefono)",
+      "id, numero, estado, creado_en, equipos(tipo, marca, modelo, codigo_interno), clientes(nombre, telefono)",
     )
-    .order("numero", { ascending: false });
-  if (estado) {
-    consulta = consulta.eq("estado", estado);
-  }
-  const { data: ordenes } = await consulta;
-
-  const termino = q.toLowerCase();
-  const visibles = ((ordenes ?? []) as OrdenConRelaciones[]).filter((o) =>
-    coincide(o, termino),
-  );
+    .order("numero", { ascending: false })
+    .range(inicio, inicio + TAMANO_PAGINA);
+  const fallo = error && error.code !== "PGRST103";
+  if (fallo) registrarErrorLectura("listado de órdenes", error);
+  const visibles = (data ?? []).slice(0, TAMANO_PAGINA);
+  const filtros: Record<string, string> = {};
+  if (q) filtros.q = q;
+  if (estado) filtros.estado = estado;
   const hayFiltros = q !== "" || estado !== "";
 
   return (
@@ -101,6 +103,7 @@ export default async function OrdenesPage({ searchParams }: PageProps<"/">) {
           <SearchIcon className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             name="q"
+            aria-label="Buscar órdenes"
             defaultValue={q}
             placeholder="Número de orden, serie, código interno, nombre o teléfono…"
             className="pl-8"
@@ -113,20 +116,9 @@ export default async function OrdenesPage({ searchParams }: PageProps<"/">) {
           className="h-8 rounded-md border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <option value="">Todos los estados</option>
-          {(
-            [
-              "recibida",
-              "en_diagnostico",
-              "esperando_aprobacion",
-              "en_reparacion",
-              "esperando_repuesto",
-              "lista_para_retirar",
-              "entregada",
-              "devuelta_sin_reparar",
-            ] as const
-          ).map((valor) => (
+          {estadosOrden.map(({ valor, etiqueta }) => (
             <option key={valor} value={valor}>
-              {etiquetaEstado(valor)}
+              {etiqueta}
             </option>
           ))}
         </select>
@@ -142,7 +134,16 @@ export default async function OrdenesPage({ searchParams }: PageProps<"/">) {
         </div>
       </form>
 
-      {visibles.length === 0 ? (
+      {fallo ? (
+        <ErrorLectura recurso="el listado de órdenes" />
+      ) : pagina > 1 && !visibles.length ? (
+        <p>
+          Esta página no tiene órdenes.{" "}
+          <Link className="underline" href={{ pathname: "/", query: filtros }}>
+            Volver a la primera página
+          </Link>
+        </p>
+      ) : visibles.length === 0 ? (
         <Card>
           <CardHeader className="items-center text-center">
             <ClipboardListIcon className="mx-auto size-10 text-muted-foreground" />
@@ -217,6 +218,13 @@ export default async function OrdenesPage({ searchParams }: PageProps<"/">) {
             </div>
           </CardContent>
         </Card>
+      )}
+      {!fallo && visibles.length > 0 && (
+        <Paginacion
+          pagina={pagina}
+          filtros={filtros}
+          siguiente={(data?.length ?? 0) > TAMANO_PAGINA}
+        />
       )}
     </div>
   );

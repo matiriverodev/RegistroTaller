@@ -12,6 +12,8 @@ import {
 } from "@/app/(app)/ordenes/[id]/fotos-orden";
 import { PresupuestoForm } from "@/app/(app)/ordenes/[id]/presupuesto-form";
 import { ResponderPresupuesto } from "@/app/(app)/ordenes/[id]/responder-presupuesto";
+import { ErrorLectura } from "@/components/orden/error-lectura";
+import { esIdValido, registrarErrorLectura } from "@/lib/lecturas";
 import { Seccion } from "@/components/orden/seccion";
 import { StepperEstados } from "@/components/orden/stepper-estados";
 import { requireUsuario } from "@/lib/auth";
@@ -128,9 +130,10 @@ export default async function OrdenDetallePage({
 }: PageProps<"/ordenes/[id]">) {
   const { id } = await params;
   const usuario = await requireUsuario();
+  if (!esIdValido(id)) notFound();
   const supabase = await createClient();
 
-  const { data: orden } = await supabase
+  const { data: orden, error: errorOrden } = await supabase
     .from("ordenes")
     .select(
       "*, equipos(id, tipo, marca, modelo, numero_serie, codigo_interno), clientes(nombre, telefono, email), perfiles(nombre)",
@@ -138,52 +141,78 @@ export default async function OrdenDetallePage({
     .eq("id", id)
     .maybeSingle();
 
+  if (errorOrden) {
+    registrarErrorLectura("detalle de orden", errorOrden);
+    return <ErrorLectura recurso="la orden" />;
+  }
   if (!orden) {
     notFound();
   }
 
-  const { data: historial } = await supabase
-    .from("historial_estados")
-    .select("id, estado_anterior, estado_nuevo, fecha, nota, perfiles(nombre)")
-    .eq("orden_id", orden.id)
-    .order("fecha", { ascending: false });
+  const [
+    { data: historial, error: errorHistorial },
+    { data: transiciones, error: errorTransiciones },
+    { data: presupuestos, error: errorPresupuestos },
+    { data: otrasOrdenes, error: errorOtras },
+    { data: fotos, error: errorFotos },
+  ] = await Promise.all([
+    supabase
+      .from("historial_estados")
+      .select(
+        "id, estado_anterior, estado_nuevo, fecha, nota, perfiles(nombre)",
+      )
+      .eq("orden_id", orden.id)
+      .order("fecha", { ascending: false }),
 
-  const { data: transiciones } = await supabase
-    .from("transiciones_estado")
-    .select("desde, hacia, rol")
-    .eq("desde", orden.estado);
+    supabase
+      .from("transiciones_estado")
+      .select("desde, hacia, rol")
+      .eq("desde", orden.estado),
 
-  const { data: presupuestos } = await supabase
-    .from("presupuestos")
-    .select(
-      "id, version, total, respuesta, respondido_en, nota_respuesta, responsable:perfiles!presupuestos_respondido_por_fkey(nombre), creado_en, presupuesto_items(id, tipo, descripcion, cantidad, precio_unitario, subtotal)",
-    )
-    .eq("orden_id", orden.id)
-    .order("version", { ascending: false });
+    supabase
+      .from("presupuestos")
+      .select(
+        "id, version, total, respuesta, respondido_en, nota_respuesta, responsable:perfiles!presupuestos_respondido_por_fkey(nombre), creado_en, presupuesto_items(id, tipo, descripcion, cantidad, precio_unitario, subtotal)",
+      )
+      .eq("orden_id", orden.id)
+      .order("version", { ascending: false }),
 
-  const { data: otrasOrdenes } = orden.equipo_id
-    ? await supabase
-        .from("ordenes")
-        .select("id, numero, estado, creado_en")
-        .eq("equipo_id", orden.equipo_id)
-        .neq("id", orden.id)
-        .order("numero", { ascending: false })
-    : { data: null };
+    supabase
+      .from("ordenes")
+      .select("id, numero, estado, creado_en")
+      .eq("equipo_id", orden.equipo_id)
+      .neq("id", orden.id)
+      .order("numero", { ascending: false })
+      .limit(6),
 
-  const { data: fotos } = await supabase
-    .from("orden_fotos")
-    .select("id, ruta, creado_en")
-    .eq("orden_id", orden.id)
-    .order("creado_en", { ascending: true });
+    supabase
+      .from("orden_fotos")
+      .select("id, ruta, creado_en")
+      .eq("orden_id", orden.id)
+      .order("creado_en", { ascending: true }),
+  ]);
+
+  for (const [consulta, error] of Object.entries({
+    historial: errorHistorial,
+    transiciones: errorTransiciones,
+    presupuestos: errorPresupuestos,
+    otrasOrdenes: errorOtras,
+    fotos: errorFotos,
+  })) {
+    if (error) registrarErrorLectura(consulta, error);
+  }
 
   const rutasFotos = (fotos ?? []).map((f) => f.ruta);
-  const { data: urlsFirmadas } =
+  const { data: urlsFirmadas, error: errorFirmas } =
     rutasFotos.length > 0
       ? await supabase.storage
           .from("orden-fotos")
           .createSignedUrls(rutasFotos, 3600)
-      : { data: [] };
+      : { data: [], error: null };
 
+  const firmaIncompleta = urlsFirmadas?.some((f) => !f.signedUrl);
+  if (errorFirmas || firmaIncompleta)
+    registrarErrorLectura("firmas de fotos", {});
   const fotosConUrl: FotoOrden[] = (fotos ?? []).map((foto, i) => ({
     id: foto.id,
     ruta: foto.ruta,
@@ -316,7 +345,9 @@ export default async function OrdenDetallePage({
         />
       </Seccion>
 
-      {listaPresupuestos.length > 0 || puedePresupuestar ? (
+      {errorPresupuestos ? (
+        <ErrorLectura recurso="el presupuesto" />
+      ) : listaPresupuestos.length > 0 || puedePresupuestar ? (
         <Card>
           <CardHeader>
             <CardTitle>Presupuestos</CardTitle>
@@ -435,7 +466,9 @@ export default async function OrdenDetallePage({
         />
       </Seccion>
 
-      {fotosConUrl.length > 0 || esRecepcion ? (
+      {errorFotos || errorFirmas || firmaIncompleta ? (
+        <ErrorLectura recurso="la galería de fotos" />
+      ) : fotosConUrl.length > 0 || esRecepcion ? (
         <Card>
           <CardHeader>
             <CardTitle>Fotos</CardTitle>
@@ -458,21 +491,27 @@ export default async function OrdenDetallePage({
           titulo="Cambiar estado"
           descripcion="Solo se muestran las transiciones disponibles para tu rol. La base valida los requisitos de cada cambio."
         >
-          <AccionesEstado
-            ordenId={orden.id}
-            transiciones={transicionesVisibles.map((t) => ({
-              hacia: t.hacia,
-              etiqueta: etiquetaEstado(t.hacia),
-              variante: varianteEstado(t.hacia),
-            }))}
-          />
+          {errorTransiciones ? (
+            <ErrorLectura recurso="la lista de estados" />
+          ) : (
+            <AccionesEstado
+              ordenId={orden.id}
+              transiciones={transicionesVisibles.map((t) => ({
+                hacia: t.hacia,
+                etiqueta: etiquetaEstado(t.hacia),
+                variante: varianteEstado(t.hacia),
+              }))}
+            />
+          )}
         </Seccion>
       ) : null}
 
-      {otrasOrdenes && otrasOrdenes.length > 0 ? (
+      {errorOtras ? (
+        <ErrorLectura recurso="el historial del equipo" />
+      ) : otrasOrdenes && otrasOrdenes.length > 0 ? (
         <Seccion titulo="Otras órdenes de este equipo">
           <ul className="flex flex-col gap-2">
-            {otrasOrdenes.map((otra) => (
+            {otrasOrdenes.slice(0, 5).map((otra) => (
               <li key={otra.id} className="flex items-center gap-3 text-sm">
                 <Link
                   href={`/ordenes/${otra.id}`}
@@ -489,11 +528,21 @@ export default async function OrdenDetallePage({
               </li>
             ))}
           </ul>
+          {otrasOrdenes.length > 5 && (
+            <Link
+              className="text-sm underline"
+              href={`/equipos/${orden.equipo_id}`}
+            >
+              Ver todo el historial del equipo
+            </Link>
+          )}
         </Seccion>
       ) : null}
 
       <Seccion titulo="Historial">
-        {eventos.length === 0 ? (
+        {errorHistorial ? (
+          <ErrorLectura recurso="el historial de estados" />
+        ) : eventos.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             Todavía no hay movimientos registrados.
           </p>

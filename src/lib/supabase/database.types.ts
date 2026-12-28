@@ -423,6 +423,53 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      buscar_clientes: {
+        Args: { p_texto: string };
+        Returns: {
+          actualizado_en: string;
+          creado_en: string;
+          email: string | null;
+          id: string;
+          nombre: string;
+          telefono: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "clientes";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      buscar_ordenes: {
+        Args: {
+          p_estado?: Database["public"]["Enums"]["estado_orden"];
+          p_texto?: string;
+        };
+        Returns: {
+          accesorios: string;
+          actualizado_en: string;
+          cliente_id: string;
+          creado_en: string;
+          creado_por: string | null;
+          diagnostico: string | null;
+          equipo_id: string;
+          estado: Database["public"]["Enums"]["estado_orden"];
+          estado_fisico: string;
+          falla_reportada: string;
+          id: string;
+          numero: number;
+          pruebas: string | null;
+          retirada_en: string | null;
+          solicitud_huella: string | null;
+          solicitud_id: string | null;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "ordenes";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       cambiar_estado_orden: {
         Args: {
           p_estado: Database["public"]["Enums"]["estado_orden"];
