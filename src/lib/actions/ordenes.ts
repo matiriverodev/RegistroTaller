@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 
 import type { Database } from "@/lib/supabase/database.types";
 import { requireUsuario } from "@/lib/auth";
@@ -10,98 +9,83 @@ import { createClient } from "@/lib/supabase/server";
 export type EstadoOrden = { error?: string } | undefined;
 
 function texto(formData: FormData, campo: string): string {
-  return String(formData.get(campo) ?? "").trim();
+  const valor = formData.get(campo);
+  return typeof valor === "string" ? valor.trim() : "";
 }
 
 // Registra el ingreso de un equipo: crea o reutiliza cliente y equipo, y abre
 // la orden en estado "recibida". Solo recepción (y admin) puede hacerlo.
 export async function crearOrden(
-  _estado: EstadoOrden,
   formData: FormData,
-): Promise<EstadoOrden> {
+): Promise<{ error: string } | { ordenId: string }> {
   const usuario = await requireUsuario();
   if (usuario.rol !== "recepcion" && usuario.rol !== "admin") {
     return { error: "Solo recepción puede registrar el ingreso de equipos." };
   }
 
-  const fallaReportada = texto(formData, "falla_reportada");
-  if (!fallaReportada) {
-    return { error: "Describí la falla que reportó el cliente." };
-  }
+  const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+  const solicitud = texto(formData, "solicitud_id");
+  const falla = texto(formData, "falla_reportada");
+  const clienteNuevo = formData.get("cliente_nuevo") === "on";
+  const equipoNuevo = formData.get("equipo_nuevo") === "on";
+  const cliente = texto(formData, "cliente_id");
+  const equipo = texto(formData, "equipo_id");
+  const nombre = texto(formData, "cliente_nombre");
+  const telefono = texto(formData, "cliente_telefono");
+  const email = texto(formData, "cliente_email");
+  const tipo = texto(formData, "equipo_tipo");
+  const marca = texto(formData, "equipo_marca");
+  const modelo = texto(formData, "equipo_modelo");
+  const serie = texto(formData, "equipo_numero_serie");
 
-  const accesorios = texto(formData, "accesorios");
-  const estadoFisico = texto(formData, "estado_fisico");
-  const supabase = await createClient();
-
-  // --- Cliente: existente o nuevo ---
-  let clienteId = texto(formData, "cliente_id");
-  if (formData.get("cliente_nuevo") === "on") {
-    const nombre = texto(formData, "cliente_nombre");
-    const telefono = texto(formData, "cliente_telefono");
-    if (!nombre || !telefono) {
-      return { error: "Para el cliente nuevo hacen falta nombre y teléfono." };
-    }
-    const email = texto(formData, "cliente_email");
-    const { data, error } = await supabase
-      .from("clientes")
-      .insert({
-        nombre,
-        telefono,
-        ...(email ? { email } : {}),
-      })
-      .select("id")
-      .single();
-    if (error || !data) {
-      return { error: "No se pudo crear el cliente. Probá de nuevo." };
-    }
-    clienteId = data.id;
-  }
-  if (!clienteId) {
+  if (!uuid.test(solicitud))
+    return { error: "Falta el identificador del ingreso." };
+  if (!falla) return { error: "Describí la falla que reportó el cliente." };
+  if (clienteNuevo) {
+    if (cliente || !equipoNuevo || !nombre || !telefono)
+      return {
+        error: "El cliente nuevo requiere nombre, teléfono y equipo nuevo.",
+      };
+    if (email && !/^[^\s@]+@[^\s@]+$/.test(email))
+      return { error: "Revisá el correo del cliente." };
+  } else if (!uuid.test(cliente) || nombre || telefono || email) {
     return { error: "Elegí un cliente existente o cargá uno nuevo." };
   }
-
-  // --- Equipo: existente o nuevo ---
-  let equipoId = texto(formData, "equipo_id");
-  if (formData.get("equipo_nuevo") === "on") {
-    const tipo = texto(formData, "equipo_tipo");
-    if (!tipo) {
-      return { error: "Indicá el tipo de equipo (celular, notebook, etc.)." };
-    }
-    const { data, error } = await supabase
-      .from("equipos")
-      .insert({
-        cliente_id: clienteId,
-        tipo,
-        marca: texto(formData, "equipo_marca") || null,
-        modelo: texto(formData, "equipo_modelo") || null,
-        numero_serie: texto(formData, "equipo_numero_serie") || null,
-      })
-      .select("id")
-      .single();
-    if (error || !data) {
-      return { error: "No se pudo crear el equipo. Probá de nuevo." };
-    }
-    equipoId = data.id;
-  }
-  if (!equipoId) {
-    return { error: "Elegí un equipo del cliente o cargá uno nuevo." };
-  }
-
-  const { error: ordenError } = await supabase.from("ordenes").insert({
-    equipo_id: equipoId,
-    cliente_id: clienteId,
-    falla_reportada: fallaReportada,
-    accesorios,
-    estado_fisico: estadoFisico,
-  });
-
-  if (ordenError) {
+  if (
+    equipoNuevo
+      ? equipo || !tipo
+      : !uuid.test(equipo) || tipo || marca || modelo || serie
+  ) {
     return {
-      error: "No se pudo crear la orden. Revisá los datos e intentá de nuevo.",
+      error: "Elegí un equipo del cliente o indicá el tipo de equipo nuevo.",
     };
   }
 
-  redirect("/");
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("registrar_ingreso", {
+    p_solicitud_id: solicitud,
+    p_falla: falla,
+    p_cliente_id: cliente || undefined,
+    p_equipo_id: equipo || undefined,
+    p_nombre: nombre || undefined,
+    p_telefono: telefono || undefined,
+    p_email: email || undefined,
+    p_tipo: tipo || undefined,
+    p_marca: marca || undefined,
+    p_modelo: modelo || undefined,
+    p_serie: serie || undefined,
+    p_accesorios: texto(formData, "accesorios"),
+    p_estado_fisico: texto(formData, "estado_fisico"),
+  });
+  if (error || !data)
+    return {
+      error:
+        error?.code === "P0001"
+          ? error.message
+          : "No se pudo confirmar el ingreso. Reintentá con los mismos datos.",
+    };
+  revalidatePath("/");
+  return { ordenId: data };
 }
 
 // Cambia el estado de una orden a través de la función cambiar_estado_orden,

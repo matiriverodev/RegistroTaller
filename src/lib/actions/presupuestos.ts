@@ -92,38 +92,49 @@ export async function crearPresupuesto(
     return { error: "Falta la orden." };
   }
 
-  let items: ItemPresupuesto[];
+  let items: unknown;
   try {
-    items = JSON.parse(texto(formData, "items") || "[]") as ItemPresupuesto[];
+    items = JSON.parse(texto(formData, "items"));
   } catch {
     return { error: "Los ítems del presupuesto no son válidos." };
   }
-
-  const itemsValidos = items.filter(
-    (i) =>
-      (i.tipo === "repuesto" || i.tipo === "mano_de_obra") &&
-      i.descripcion.trim() !== "" &&
-      Number.isInteger(i.cantidad) &&
-      i.cantidad > 0 &&
-      Number.isFinite(i.precio_unitario) &&
-      i.precio_unitario >= 0,
-  );
-  if (itemsValidos.length === 0) {
-    return { error: "El presupuesto necesita al menos un ítem válido." };
-  }
-  if (itemsValidos.length !== items.length) {
-    return { error: "Revisá los ítems: hay datos incompletos o inválidos." };
+  if (!Array.isArray(items) || !items.length)
+    return { error: "El presupuesto necesita al menos un ítem." };
+  const itemsValidos: ItemPresupuesto[] = [];
+  for (const [indice, item] of items.entries()) {
+    const prefijo = `Ítem ${indice + 1}: `;
+    if (
+      !item ||
+      typeof item !== "object" ||
+      Array.isArray(item) ||
+      (item.tipo !== "repuesto" && item.tipo !== "mano_de_obra")
+    )
+      return { error: prefijo + "elegí un tipo válido." };
+    const { tipo, descripcion, cantidad, precio_unitario } = item;
+    if (typeof descripcion !== "string" || !descripcion.trim())
+      return { error: prefijo + "escribí una descripción." };
+    if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 2147483647)
+      return { error: prefijo + "ingresá una cantidad entera positiva." };
+    if (
+      !Number.isFinite(precio_unitario) ||
+      !/^[0-9]{1,10}([.][0-9]{1,2})?$/.test(String(precio_unitario))
+    )
+      return {
+        error:
+          prefijo + "ingresá un precio desde cero con hasta dos decimales.",
+      };
+    itemsValidos.push({
+      tipo,
+      descripcion: descripcion.trim(),
+      cantidad,
+      precio_unitario,
+    });
   }
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("crear_presupuesto", {
     p_orden_id: ordenId,
-    p_items: itemsValidos.map((i) => ({
-      tipo: i.tipo,
-      descripcion: i.descripcion.trim(),
-      cantidad: i.cantidad,
-      precio_unitario: i.precio_unitario,
-    })),
+    p_items: itemsValidos,
   });
 
   if (error) {

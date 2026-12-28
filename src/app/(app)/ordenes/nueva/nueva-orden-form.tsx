@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 
+import { useRouter } from "next/navigation";
 import { crearOrden } from "@/lib/actions/ordenes";
 import { Seccion } from "@/components/orden/seccion";
 import { Button } from "@/components/ui/button";
@@ -41,7 +42,28 @@ export function NuevaOrdenForm({
   clientes: ClienteItem[];
   equipos: EquipoItem[];
 }) {
-  const [estado, formAction, pendiente] = useActionState(crearOrden, undefined);
+  const router = useRouter();
+  const solicitud = useRef<string | null>(null);
+  const [error, setError] = useState("");
+  const [pendiente, iniciar] = useTransition();
+
+  // Conservar el formulario y la misma solicitud si se pierde la respuesta.
+  function enviar(datos: FormData) {
+    solicitud.current ??= crypto.randomUUID();
+    datos.set("solicitud_id", solicitud.current);
+    setError("");
+    iniciar(async () => {
+      try {
+        const resultado = await crearOrden(datos);
+        if ("error" in resultado) setError(resultado.error);
+        else router.replace(`/ordenes/${resultado.ordenId}`);
+      } catch {
+        setError(
+          "No se pudo confirmar el ingreso. Reintentá con los mismos datos.",
+        );
+      }
+    });
+  }
 
   const [filtroCliente, setFiltroCliente] = useState("");
   const [clienteId, setClienteId] = useState("");
@@ -54,10 +76,11 @@ export function NuevaOrdenForm({
     if (!texto) return clientes;
     return clientes.filter(
       (c) =>
+        c.id === clienteId ||
         c.nombre.toLowerCase().includes(texto) ||
         c.telefono.toLowerCase().includes(texto),
     );
-  }, [clientes, filtroCliente]);
+  }, [clientes, filtroCliente, clienteId]);
 
   const equiposDelCliente = useMemo(
     () => equipos.filter((e) => e.cliente_id === clienteId),
@@ -67,7 +90,13 @@ export function NuevaOrdenForm({
   const mostrarCamposEquipo = clienteNuevo || (clienteId !== "" && equipoNuevo);
 
   return (
-    <form action={formAction} className="flex flex-col gap-8">
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        enviar(new FormData(event.currentTarget));
+      }}
+      className="flex flex-col gap-8"
+    >
       {/* Cliente */}
       <Seccion
         titulo="Cliente"
@@ -294,9 +323,9 @@ export function NuevaOrdenForm({
         </div>
       </Seccion>
 
-      {estado?.error ? (
+      {error ? (
         <p className="text-sm text-destructive" role="alert">
-          {estado.error}
+          {error}
         </p>
       ) : null}
 
