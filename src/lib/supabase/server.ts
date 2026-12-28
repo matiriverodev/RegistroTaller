@@ -1,10 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 
 import type { Database } from "./database.types";
 import { supabasePublishableKey, supabaseUrl } from "./env";
 
 export async function createClient() {
+  // Supabase consulta la hora al comprobar la sesión de cada solicitud.
+  await connection();
   const cookieStore = await cookies();
 
   return createServerClient<Database>(supabaseUrl(), supabasePublishableKey(), {

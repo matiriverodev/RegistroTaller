@@ -1,3 +1,11 @@
+import { ErrorLectura } from "@/components/orden/error-lectura";
+import { Paginacion } from "@/components/orden/paginacion";
+import {
+  esIdValido,
+  paginaValida,
+  registrarErrorLectura,
+  TAMANO_PAGINA,
+} from "@/lib/lecturas";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,23 +14,10 @@ import { ArrowLeftIcon } from "lucide-react";
 import { Seccion } from "@/components/orden/seccion";
 import { requireUsuario } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import {
-  etiquetaEstado,
-  varianteEstado,
-  type EstadoOrden,
-} from "@/config/estados";
+import { etiquetaEstado, varianteEstado } from "@/config/estados";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-
-type OrdenResumen = {
-  id: string;
-  numero: number;
-  estado: EstadoOrden;
-  falla_reportada: string;
-  creado_en: string;
-  retirada_en: string | null;
-};
 
 export async function generateMetadata({
   params,
@@ -32,29 +27,40 @@ export async function generateMetadata({
 }
 
 export default async function EquipoPage({
+  searchParams,
   params,
 }: PageProps<"/equipos/[id]">) {
   const { id } = await params;
   await requireUsuario();
+  if (!esIdValido(id)) notFound();
+  const pagina = paginaValida((await searchParams).pagina);
+  const inicio = (pagina - 1) * TAMANO_PAGINA;
   const supabase = await createClient();
 
-  const { data: equipo } = await supabase
+  const { data: equipo, error: errorEquipo } = await supabase
     .from("equipos")
     .select("*, clientes(id, nombre, telefono, email)")
     .eq("id", id)
     .maybeSingle();
 
+  if (errorEquipo) {
+    registrarErrorLectura("detalle de equipo", errorEquipo);
+    return <ErrorLectura recurso="el equipo" />;
+  }
   if (!equipo) {
     notFound();
   }
 
-  const { data: ordenes } = await supabase
+  const { data: ordenes, error } = await supabase
     .from("ordenes")
     .select("id, numero, estado, falla_reportada, creado_en, retirada_en")
     .eq("equipo_id", equipo.id)
-    .order("numero", { ascending: false });
+    .order("numero", { ascending: false })
+    .range(inicio, inicio + TAMANO_PAGINA);
 
-  const lista = (ordenes ?? []) as OrdenResumen[];
+  const fallo = error && error.code !== "PGRST103";
+  if (fallo) registrarErrorLectura("historial de equipo", error);
+  const lista = (ordenes ?? []).slice(0, TAMANO_PAGINA);
   const detalle = [equipo.marca, equipo.modelo].filter(Boolean).join(" ");
 
   return (
@@ -107,7 +113,13 @@ export default async function EquipoPage({
       </div>
 
       <Seccion titulo="Historial de órdenes">
-        {lista.length === 0 ? (
+        {fallo ? (
+          <ErrorLectura recurso="el historial del equipo" />
+        ) : pagina > 1 && !lista.length ? (
+          <Link href="?pagina=1" className="underline">
+            Página sin órdenes. Volver a la primera página
+          </Link>
+        ) : lista.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             Este equipo todavía no tiene órdenes registradas.
           </p>
@@ -158,6 +170,12 @@ export default async function EquipoPage({
               </div>
             </CardContent>
           </Card>
+        )}
+        {lista.length > 0 && (
+          <Paginacion
+            pagina={pagina}
+            siguiente={(ordenes?.length ?? 0) > TAMANO_PAGINA}
+          />
         )}
       </Seccion>
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 
 import { useRouter } from "next/navigation";
 import { crearOrden } from "@/lib/actions/ordenes";
@@ -9,39 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
-type ClienteItem = {
-  id: string;
-  nombre: string;
-  telefono: string;
-  email: string | null;
-};
+import { SelectorIngreso } from "./selector-ingreso";
 
-type EquipoItem = {
-  id: string;
-  cliente_id: string;
-  tipo: string;
-  marca: string | null;
-  modelo: string | null;
-  numero_serie: string | null;
-  codigo_interno: string;
-};
-
-const claseSelect =
-  "h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
-
-function describirEquipo(equipo: EquipoItem) {
-  const detalle = [equipo.marca, equipo.modelo].filter(Boolean).join(" ");
-  const serie = equipo.numero_serie ? ` · serie ${equipo.numero_serie}` : "";
-  return `${equipo.codigo_interno} — ${equipo.tipo}${detalle ? ` ${detalle}` : ""}${serie}`;
-}
-
-export function NuevaOrdenForm({
-  clientes,
-  equipos,
-}: {
-  clientes: ClienteItem[];
-  equipos: EquipoItem[];
-}) {
+export function NuevaOrdenForm() {
   const router = useRouter();
   const solicitud = useRef<string | null>(null);
   const [error, setError] = useState("");
@@ -71,21 +41,11 @@ export function NuevaOrdenForm({
   const [equipoId, setEquipoId] = useState("");
   const [equipoNuevo, setEquipoNuevo] = useState(false);
 
-  const clientesFiltrados = useMemo(() => {
-    const texto = filtroCliente.trim().toLowerCase();
-    if (!texto) return clientes;
-    return clientes.filter(
-      (c) =>
-        c.id === clienteId ||
-        c.nombre.toLowerCase().includes(texto) ||
-        c.telefono.toLowerCase().includes(texto),
-    );
-  }, [clientes, filtroCliente, clienteId]);
-
-  const equiposDelCliente = useMemo(
-    () => equipos.filter((e) => e.cliente_id === clienteId),
-    [equipos, clienteId],
-  );
+  function elegirCliente(id: string) {
+    setClienteId(id);
+    setEquipoId("");
+    setEquipoNuevo(false);
+  }
 
   const mostrarCamposEquipo = clienteNuevo || (clienteId !== "" && equipoNuevo);
 
@@ -106,33 +66,22 @@ export function NuevaOrdenForm({
           {!clienteNuevo ? (
             <>
               <Input
+                aria-label="Buscar cliente por nombre o teléfono"
                 placeholder="Buscar por nombre o teléfono…"
                 value={filtroCliente}
-                onChange={(e) => setFiltroCliente(e.target.value)}
-              />
-              <select
-                aria-label="Cliente"
-                className={claseSelect}
-                value={clienteId}
                 onChange={(e) => {
-                  setClienteId(e.target.value);
-                  setEquipoId("");
-                  setEquipoNuevo(false);
+                  setFiltroCliente(e.target.value);
+                  elegirCliente("");
                 }}
-              >
-                <option value="">Elegí un cliente…</option>
-                {clientesFiltrados.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nombre} — {c.telefono}
-                  </option>
-                ))}
-              </select>
-              {clientesFiltrados.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  Ningún cliente coincide con la búsqueda. Cargá uno nuevo con
-                  el botón de abajo.
-                </p>
-              ) : null}
+              />
+              {filtroCliente.trim() && (
+                <SelectorIngreso
+                  key={filtroCliente}
+                  consulta={{ tipo: "cliente", texto: filtroCliente }}
+                  valor={clienteId}
+                  elegir={elegirCliente}
+                />
+              )}
             </>
           ) : (
             <div className="grid gap-4 sm:grid-cols-3">
@@ -194,27 +143,22 @@ export function NuevaOrdenForm({
         descripcion="Elegí un equipo ya registrado del cliente o cargá uno nuevo."
       >
         <div className="flex flex-col gap-4">
-          {clienteNuevo ? null : (
-            <select
-              aria-label="Equipo"
-              className={claseSelect}
-              value={equipoId}
-              disabled={!clienteId}
-              onChange={(e) => {
-                setEquipoId(e.target.value);
-                setEquipoNuevo(false);
-              }}
-            >
-              <option value="">
-                {clienteId ? "Elegí un equipo…" : "Primero elegí un cliente"}
-              </option>
-              {equiposDelCliente.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {describirEquipo(e)}
-                </option>
-              ))}
-            </select>
-          )}
+          {!clienteNuevo &&
+            (clienteId ? (
+              <SelectorIngreso
+                key={clienteId}
+                consulta={{ tipo: "equipo", clienteId }}
+                valor={equipoId}
+                elegir={(id) => {
+                  setEquipoId(id);
+                  setEquipoNuevo(false);
+                }}
+              />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Primero elegí un cliente.
+              </p>
+            ))}
 
           {!clienteNuevo ? (
             <Button
