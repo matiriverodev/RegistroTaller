@@ -1,17 +1,52 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useRef, useState, useTransition } from "react";
 import { ImagePlusIcon, Trash2Icon } from "lucide-react";
-
-import { eliminarFoto, subirFoto } from "@/lib/actions/fotos";
+import { eliminarFoto, registrarFoto } from "@/lib/actions/fotos";
+import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 
-export type FotoOrden = {
-  id: string;
-  ruta: string;
-  url: string;
-  creado_en: string;
-};
+export type FotoOrden = { id: string; url: string };
+const extensiones = new Map([
+  ["image/jpeg", "jpg"],
+  ["image/png", "png"],
+  ["image/webp", "webp"],
+  ["image/heic", "heic"],
+]);
+const maximo = 5 * 1024 * 1024;
+
+function validar(archivo: File) {
+  if (!archivo.size) return "Elegí una foto que no esté vacía.";
+  if (archivo.size > maximo)
+    return "La foto supera los 5 MiB. Elegí un archivo más chico.";
+  if (!extensiones.has(archivo.type))
+    return "Elegí una imagen JPG, PNG, WebP o HEIC.";
+  return "";
+}
+
+function VistaPrevia({ url }: { url: string }) {
+  const [fallo, setFallo] = useState(false);
+  if (!url || fallo)
+    return (
+      <div className="grid aspect-square place-content-center rounded-lg border p-3 text-center text-xs text-muted-foreground">
+        Vista previa no disponible.
+        {url && (
+          <a className="underline" href={url} target="_blank" rel="noreferrer">
+            Abrir archivo
+          </a>
+        )}
+      </div>
+    );
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={url}
+      alt="Foto de ingreso"
+      onError={() => setFallo(true)}
+      className="aspect-square w-full rounded-lg border object-cover"
+    />
+  );
+}
 
 export function FotosOrden({
   ordenId,
@@ -22,106 +57,151 @@ export function FotosOrden({
   fotos: FotoOrden[];
   editable: boolean;
 }) {
-  const [estadoSubida, formSubida, subiendo] = useActionState(
-    subirFoto,
-    undefined,
-  );
-  const [estadoBorrado, accionBorrado] = useActionState(
-    eliminarFoto,
-    undefined,
-  );
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [pendiente, iniciar] = useTransition();
+  const [error, setError] = useState("");
+  const [mensaje, setMensaje] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const nombre = useRef("");
+
+  function fallar(texto: string) {
+    setMensaje("");
+    setError(texto);
+  }
+
+  function subir(archivo: File) {
+    const problema = validar(archivo);
+    if (problema) return fallar(problema);
+    setError("");
+    setMensaje("Subiendo foto…");
+    iniciar(async () => {
+      try {
+        // Conservar la clave hasta confirmar el registro para reintentar sin duplicar.
+        nombre.current ||= `${crypto.randomUUID()}.${extensiones.get(archivo.type)}`;
+        const ruta = `${ordenId}/${nombre.current}`;
+        const { error: fallo } = await createClient()
+          .storage.from("orden-fotos")
+          .upload(ruta, archivo, { upsert: false, contentType: archivo.type });
+        if (fallo && Number(fallo.statusCode) !== 409) {
+          return fallar(
+            [400, 401, 403].includes(Number(fallo.statusCode))
+              ? "Storage rechazó la foto. Revisá el formato, tus permisos y que la orden siga abierta."
+              : "No se pudo subir la foto. Revisá la conexión y reintentá.",
+          );
+        }
+        setMensaje("Registrando foto…");
+        const resultado = await registrarFoto(ordenId, nombre.current);
+        if ("error" in resultado) return fallar(resultado.error);
+        nombre.current = "";
+        if (input.current) input.current.value = "";
+        setMensaje("Foto subida.");
+      } catch {
+        fallar(
+          "No se pudo confirmar la carga. Revisá la conexión y reintentá con la misma foto.",
+        );
+      }
+    });
+  }
+
+  function quitar(id: string) {
+    if (!window.confirm("¿Quitar esta foto?")) return;
+    setError("");
+    setMensaje("Quitando foto…");
+    iniciar(async () => {
+      try {
+        const resultado = await eliminarFoto(ordenId, id);
+        if ("error" in resultado) return fallar(resultado.error);
+        setMensaje("Foto eliminada.");
+      } catch {
+        fallar(
+          "No se pudo confirmar el borrado. Revisá la conexión y reintentá.",
+        );
+      }
+    });
+  }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4" aria-busy={pendiente}>
       {fotos.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          {editable
-            ? "Todavía no hay fotos. Subí la primera con el formulario de abajo."
-            : "Todavía no hay fotos de esta orden."}
+          Todavía no hay fotos de esta orden.
         </p>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {fotos.map((foto) => (
-            <figure key={foto.id} className="group relative">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={foto.url}
-                alt={`Foto de la orden ${ordenId.slice(0, 8)}`}
-                className="aspect-square w-full rounded-lg border object-cover"
-              />
-              {editable ? (
-                <form
-                  action={accionBorrado}
-                  className="absolute top-1 right-1"
-                  onSubmit={(e) => {
-                    if (!window.confirm("¿Quitar esta foto?")) {
-                      e.preventDefault();
-                    }
-                  }}
+            <figure key={foto.id} className="relative">
+              <VistaPrevia key={foto.url} url={foto.url} />
+              {editable && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  className="absolute top-1 right-1 size-9"
+                  aria-label="Quitar foto"
+                  disabled={pendiente}
+                  onClick={() => quitar(foto.id)}
                 >
-                  <input type="hidden" name="orden_id" value={ordenId} />
-                  <input type="hidden" name="foto_id" value={foto.id} />
-                  <input type="hidden" name="ruta" value={foto.ruta} />
-                  <Button
-                    type="submit"
-                    variant="secondary"
-                    size="icon"
-                    className="size-7 opacity-80"
-                    aria-label="Quitar foto"
-                  >
-                    <Trash2Icon className="size-3.5" />
-                  </Button>
-                </form>
-              ) : null}
+                  <Trash2Icon className="size-4" />
+                </Button>
+              )}
             </figure>
           ))}
         </div>
       )}
-
-      {estadoBorrado?.error ? (
-        <p className="text-sm text-destructive">{estadoBorrado.error}</p>
-      ) : null}
-
-      {editable ? (
+      {editable && (
         <form
-          action={formSubida}
-          className="flex flex-col gap-2"
-          onSubmit={() => {
-            // El input se limpia después de cada envío.
-            setTimeout(() => {
-              if (inputRef.current) inputRef.current.value = "";
-            }, 0);
+          className="flex min-w-0 flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const foto = input.current?.files?.[0];
+            if (foto) subir(foto);
           }}
         >
-          <input type="hidden" name="orden_id" value={ordenId} />
-          <input
-            ref={inputRef}
-            type="file"
-            name="foto"
-            accept="image/jpeg,image/png,image/webp,image/heic"
-            required
-            className="text-sm file:mr-3 file:rounded-md file:border file:bg-transparent file:px-3 file:py-1.5 file:text-sm"
-          />
-          {estadoSubida?.error ? (
-            <p className="text-sm text-destructive">{estadoSubida.error}</p>
-          ) : null}
-          {estadoSubida?.ok ? (
-            <p className="text-sm text-muted-foreground">Foto subida.</p>
-          ) : null}
-          <div>
-            <Button
-              type="submit"
-              variant="outline"
-              size="sm"
-              disabled={subiendo}
-            >
-              <ImagePlusIcon />
-              {subiendo ? "Subiendo…" : "Subir foto"}
-            </Button>
-          </div>
+          <label className="text-sm">
+            Foto de ingreso · JPG, PNG, WebP o HEIC de hasta 5 MiB
+            <input
+              ref={input}
+              type="file"
+              name="foto"
+              required
+              accept={Array.from(extensiones.keys()).join(",")}
+              disabled={pendiente}
+              onChange={(e) => {
+                nombre.current = "";
+                const f = e.target.files?.[0];
+                setError(f ? validar(f) : "");
+                setMensaje("");
+              }}
+              className="mt-2 block w-full text-sm file:mr-3 file:rounded-md file:border file:bg-transparent file:px-3 file:py-1.5 file:text-sm"
+            />
+          </label>
+          <Button
+            type="submit"
+            variant="outline"
+            size="sm"
+            className="w-fit"
+            disabled={pendiente}
+          >
+            <ImagePlusIcon />
+            Subir foto
+          </Button>
         </form>
-      ) : null}
+      )}
+      {pendiente && (
+        <progress
+          aria-label="Operación de foto en curso"
+          className="h-1 w-full"
+        />
+      )}
+      {mensaje && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {mensaje}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

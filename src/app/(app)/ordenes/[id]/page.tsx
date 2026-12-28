@@ -187,7 +187,7 @@ export default async function OrdenDetallePage({
 
     supabase
       .from("orden_fotos")
-      .select("id, ruta, creado_en")
+      .select("id, ruta")
       .eq("orden_id", orden.id)
       .order("creado_en", { ascending: true }),
   ]);
@@ -215,8 +215,6 @@ export default async function OrdenDetallePage({
     registrarErrorLectura("firmas de fotos", {});
   const fotosConUrl: FotoOrden[] = (fotos ?? []).map((foto, i) => ({
     id: foto.id,
-    ruta: foto.ruta,
-    creado_en: foto.creado_en,
     url: urlsFirmadas?.[i]?.signedUrl ?? "",
   }));
 
@@ -466,7 +464,7 @@ export default async function OrdenDetallePage({
         />
       </Seccion>
 
-      {errorFotos || errorFirmas || firmaIncompleta ? (
+      {errorFotos ? (
         <ErrorLectura recurso="la galería de fotos" />
       ) : fotosConUrl.length > 0 || esRecepcion ? (
         <Card>
@@ -477,6 +475,9 @@ export default async function OrdenDetallePage({
             </CardDescription>
           </CardHeader>
           <CardContent>
+            {errorFirmas || firmaIncompleta ? (
+              <ErrorLectura recurso="alguna de las vistas previas" />
+            ) : null}
             <FotosOrden
               ordenId={orden.id}
               fotos={fotosConUrl}
