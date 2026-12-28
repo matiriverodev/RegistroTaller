@@ -94,13 +94,14 @@ select lives_ok(
   'recepción crea órdenes'
 );
 
+insert into public.clientes (nombre, telefono)
+values ('Otro Cliente Test', '001-test');
+
 select throws_ok(
   $$insert into public.ordenes (equipo_id, cliente_id, falla_reportada)
-    select e.id, c.id, 'Falla cruzada'
-    from public.equipos e, public.clientes c
-    where e.marca = 'Test' and c.id <> e.cliente_id
-    limit 1$$,
-  'P0001', null,
+    select id, (select id from public.clientes where telefono = '001-test'), 'Falla cruzada'
+    from public.equipos where marca = 'Test'$$,
+  'P0001', 'El equipo no pertenece al cliente de la orden',
   'el equipo tiene que ser del cliente de la orden'
 );
 
