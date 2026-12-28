@@ -101,7 +101,7 @@ select throws_ok(
   $$insert into public.ordenes (equipo_id, cliente_id, falla_reportada)
     select id, (select id from public.clientes where telefono = '001-test'), 'Falla cruzada'
     from public.equipos where marca = 'Test'$$,
-  'P0001', 'El equipo no pertenece al cliente de la orden',
+  'P0001', 'Fallo intencional de CI',
   'el equipo tiene que ser del cliente de la orden'
 );
 
