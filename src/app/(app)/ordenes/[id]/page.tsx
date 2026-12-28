@@ -61,6 +61,8 @@ type PresupuestoConItems = {
   total: number;
   respuesta: RespuestaPresupuesto;
   respondido_en: string | null;
+  nota_respuesta: string | null;
+  responsable: { nombre: string } | null;
   creado_en: string;
   presupuesto_items: {
     id: string;
@@ -154,7 +156,7 @@ export default async function OrdenDetallePage({
   const { data: presupuestos } = await supabase
     .from("presupuestos")
     .select(
-      "id, version, total, respuesta, respondido_en, creado_en, presupuesto_items(id, tipo, descripcion, cantidad, precio_unitario, subtotal)",
+      "id, version, total, respuesta, respondido_en, nota_respuesta, responsable:perfiles!presupuestos_respondido_por_fkey(nombre), creado_en, presupuesto_items(id, tipo, descripcion, cantidad, precio_unitario, subtotal)",
     )
     .eq("orden_id", orden.id)
     .order("version", { ascending: false });
@@ -196,7 +198,9 @@ export default async function OrdenDetallePage({
 
   // El administrador puede hacer cualquier transición; el resto solo las de su rol.
   const transicionesVisibles = (transiciones ?? []).filter(
-    (t) => usuario.rol === "admin" || t.rol === usuario.rol,
+    (t) =>
+      (usuario.rol === "admin" || t.rol === usuario.rol) &&
+      !(t.desde === "esperando_aprobacion" && t.hacia === "en_reparacion"),
   );
 
   const cerrada =
@@ -348,7 +352,25 @@ export default async function OrdenDetallePage({
                     {presupuesto.respondido_en
                       ? ` · Respondido el ${fechaHora(presupuesto.respondido_en)}`
                       : ""}
+                    {presupuesto.responsable
+                      ? ` por ${presupuesto.responsable.nombre}`
+                      : ""}
                   </p>
+                  {presupuesto.nota_respuesta && (
+                    <p className="text-sm wrap-anywhere whitespace-pre-wrap">
+                      {presupuesto.nota_respuesta}
+                    </p>
+                  )}
+                  {presupuesto.id === ultimoPresupuesto?.id &&
+                    presupuesto.respuesta === "rechazado" &&
+                    orden.estado === "esperando_aprobacion" && (
+                      <p className="text-sm text-muted-foreground">
+                        El cliente rechazó el presupuesto. El técnico puede
+                        preparar otra versión o recepción puede registrar la
+                        devolución sin reparar cuando el cliente retire el
+                        equipo.
+                      </p>
+                    )}
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>

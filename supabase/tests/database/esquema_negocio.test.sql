@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(43);
+select plan(65);
 
 -- Usuarios de prueba.
 insert into auth.users (id, email) values
@@ -203,6 +203,27 @@ select throws_ok(
   'los presupuestos no se insertan directamente'
 );
 
+-- La validación debe ocurrir antes de asignar una versión.
+select throws_ok(
+  format('select public.crear_presupuesto(%L, %L)', o.id, caso.items),
+  'P0001', null, caso.nombre
+)
+from public.ordenes o cross join (values
+  ('null', 'rechaza una lista nula'),
+  ('{}', 'rechaza un objeto en vez de una lista'),
+  ('[null]', 'rechaza un ítem nulo'),
+  ('[{"tipo":"repuesto","descripcion":"X","cantidad":1}]', 'exige precio'),
+  ('[{"tipo":"repuesto","descripcion":"X","cantidad":1,"precio_unitario":""}]', 'rechaza precio vacío'),
+  ('[{"tipo":"repuesto","descripcion":"X","cantidad":0,"precio_unitario":1}]', 'rechaza cantidad cero'),
+  ('[{"tipo":"repuesto","descripcion":"X","cantidad":1.5,"precio_unitario":1}]', 'rechaza cantidad fraccionaria'),
+  ('[{"tipo":"repuesto","descripcion":" ","cantidad":1,"precio_unitario":1}]', 'rechaza descripción en blanco'),
+  ('[{"tipo":"repuesto","descripcion":"X","cantidad":1,"precio_unitario":1.005}]', 'no redondea el precio en silencio')
+) caso(items, nombre)
+where o.falla_reportada = 'Falla A';
+
+select is((select count(*) from public.presupuestos p join public.ordenes o on o.id = p.orden_id
+           where o.falla_reportada = 'Falla A'), 0::bigint, 'ningún ítem inválido crea una versión');
+
 select lives_ok(
   $$select public.crear_presupuesto(
       (select id from public.ordenes where falla_reportada = 'Falla A'),
@@ -234,10 +255,20 @@ select throws_ok(
   'el técnico no registra la respuesta del cliente'
 );
 
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-000000000002"}', true);
+select public.responder_presupuesto(p.id, 'rechazado', 'Supera el presupuesto')
+from public.presupuestos p join public.ordenes o on o.id = p.orden_id
+where o.falla_reportada = 'Falla A';
+
+select is((select estado::text from public.ordenes where falla_reportada = 'Falla A'),
+          'esperando_aprobacion', 'el rechazo permite volver a presupuestar');
+
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-000000000003"}', true);
+
 select lives_ok(
   $$select public.crear_presupuesto(
       (select id from public.ordenes where falla_reportada = 'Falla A'),
-      '[{"tipo": "repuesto", "descripcion": "Placa", "cantidad": 1, "precio_unitario": 1800}]'
+      '[{"tipo": "repuesto", "descripcion": "Placa", "cantidad": 1, "precio_unitario": 0}]'
     )$$,
   'un cambio de presupuesto crea una versión nueva'
 );
@@ -258,8 +289,8 @@ select throws_ok(
       (select p.id from public.presupuestos p join public.ordenes o on o.id = p.orden_id
        where o.falla_reportada = 'Falla A' and p.version = 1),
       'aprobado')$$,
-  'P0001', null,
-  'solo se responde la última versión'
+  'P0001', 'El presupuesto ya tiene respuesta',
+  'no se puede cambiar una respuesta anterior'
 );
 
 select lives_ok(
@@ -275,6 +306,18 @@ select is(
   'en_reparacion',
   'al aprobar, la orden pasa a reparación'
 );
+
+select is(
+  (select array_agg(p.nota_respuesta order by version) from public.presupuestos p
+   join public.ordenes o on o.id = p.orden_id where o.falla_reportada = 'Falla A'
+   and p.respondido_por = auth.uid() and p.respondido_en is not null),
+  array['Supera el presupuesto', 'Aprobó por teléfono'], 'cada versión conserva nota, responsable y fecha'
+);
+select is((select total from public.presupuestos p join public.ordenes o on o.id = p.orden_id
+           where o.falla_reportada = 'Falla A' and version = 2), 0::numeric, 'admite precio cero explícito');
+select is((select count(*) from public.historial_estados h join public.ordenes o on o.id = h.orden_id
+           where o.falla_reportada = 'Falla A' and h.estado_nuevo = 'en_reparacion'),
+          1::bigint, 'una sola transición a reparación');
 
 -- ---------------------------------------------------------------------------
 -- Pruebas, entrega y orden cerrada
@@ -292,6 +335,37 @@ select lives_ok(
   $$update public.ordenes set pruebas = 'Enciende y carga' where falla_reportada = 'Falla A';
     select public.cambiar_estado_orden((select id from public.ordenes where falla_reportada = 'Falla A'), 'lista_para_retirar')$$,
   'con pruebas pasa a "Lista para retirar"'
+);
+
+select throws_ok(
+  $$update public.ordenes set pruebas = null where falla_reportada = 'Falla A'$$,
+  'P0001', null, 'no se pueden borrar las pruebas de una orden lista'
+);
+select throws_ok(
+  $$update public.ordenes set pruebas = E' \n\t' where falla_reportada = 'Falla A'$$,
+  'P0001', null, 'no se pueden dejar pruebas en blanco'
+);
+
+-- Simular una orden previa a la migración, sin alterar datos fuera de la transacción.
+reset role;
+alter table public.ordenes disable trigger ordenes_validar_pruebas;
+update public.ordenes set pruebas = null where falla_reportada = 'Falla A';
+alter table public.ordenes enable trigger ordenes_validar_pruebas;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-000000000002"}', true);
+
+select throws_ok(
+  $$select public.cambiar_estado_orden((select id from public.ordenes where falla_reportada = 'Falla A'), 'entregada')$$,
+  'P0001', 'Para entregar la orden hay que cargar las pruebas realizadas', 'rechaza entrega sin pruebas'
+);
+select ok((select estado = 'lista_para_retirar' and retirada_en is null and not exists (
+             select 1 from public.historial_estados where orden_id = o.id and estado_nuevo = 'entregada')
+           from public.ordenes o where falla_reportada = 'Falla A'), 'el rechazo no registra retiro ni historial');
+
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-000000000003"}', true);
+select lives_ok(
+  $$update public.ordenes set pruebas = 'Prueba de carga corregida' where falla_reportada = 'Falla A'$$,
+  'el técnico corrige pruebas antes de la entrega'
 );
 
 select set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-000000000002"}', true);
@@ -340,6 +414,34 @@ select throws_ok(
   $$delete from public.historial_estados$$,
   '42501', null,
   'nadie borra el historial'
+);
+
+-- Una versión pendiente también queda fuera de vigencia al emitir otra.
+select public.crear_presupuesto(id, '[{"tipo":"repuesto","descripcion":"X","cantidad":1,"precio_unitario":1}]')
+from public.ordenes where falla_reportada = 'Falla B';
+select public.cambiar_estado_orden(id, 'esperando_aprobacion')
+from public.ordenes where falla_reportada = 'Falla B';
+select public.crear_presupuesto(id, '[{"tipo":"repuesto","descripcion":"Y","cantidad":1,"precio_unitario":2}]')
+from public.ordenes where falla_reportada = 'Falla B';
+
+select throws_ok(
+  $$select public.responder_presupuesto(p.id, 'aprobado')
+    from public.presupuestos p join public.ordenes o on o.id = p.orden_id
+    where o.falla_reportada = 'Falla B' and p.version = 1$$,
+  'P0001', 'Solo se puede responder la última versión del presupuesto',
+  'no se responde un presupuesto pendiente reemplazado'
+);
+
+select lives_ok(
+  $$select public.responder_presupuesto(p.id, 'rechazado')
+    from public.presupuestos p join public.ordenes o on o.id = p.orden_id
+    where o.falla_reportada = 'Falla B' and p.version = 2$$,
+  'se puede rechazar la última versión para devolver sin reparar'
+);
+
+select lives_ok(
+  $$select public.cambiar_estado_orden((select id from public.ordenes where falla_reportada = 'Falla B'), 'devuelta_sin_reparar')$$,
+  'la devolución sin reparar no requiere pruebas'
 );
 
 select * from finish();

@@ -209,6 +209,8 @@ export type Database = {
           numero: number;
           pruebas: string | null;
           retirada_en: string | null;
+          solicitud_huella: string | null;
+          solicitud_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -226,6 +228,8 @@ export type Database = {
           numero?: never;
           pruebas?: string | null;
           retirada_en?: string | null;
+          solicitud_huella?: string | null;
+          solicitud_id?: string | null;
         };
         Update: {
           accesorios?: string;
@@ -242,6 +246,8 @@ export type Database = {
           numero?: never;
           pruebas?: string | null;
           retirada_en?: string | null;
+          solicitud_huella?: string | null;
+          solicitud_id?: string | null;
         };
         Relationships: [
           {
@@ -336,6 +342,7 @@ export type Database = {
           creado_en: string;
           creado_por: string | null;
           id: string;
+          nota_respuesta: string | null;
           orden_id: string;
           respondido_en: string | null;
           respondido_por: string | null;
@@ -348,6 +355,7 @@ export type Database = {
           creado_en?: string;
           creado_por?: string | null;
           id?: string;
+          nota_respuesta?: string | null;
           orden_id: string;
           respondido_en?: string | null;
           respondido_por?: string | null;
@@ -359,6 +367,7 @@ export type Database = {
           creado_en?: string;
           creado_por?: string | null;
           id?: string;
+          nota_respuesta?: string | null;
           orden_id?: string;
           respondido_en?: string | null;
           respondido_por?: string | null;
@@ -430,6 +439,24 @@ export type Database = {
       es_personal: { Args: Record<PropertyKey, never>; Returns: boolean };
       generar_codigo_interno: {
         Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      registrar_ingreso: {
+        Args: {
+          p_accesorios?: string;
+          p_cliente_id?: string;
+          p_email?: string;
+          p_equipo_id?: string;
+          p_estado_fisico?: string;
+          p_falla: string;
+          p_marca?: string;
+          p_modelo?: string;
+          p_nombre?: string;
+          p_serie?: string;
+          p_solicitud_id: string;
+          p_telefono?: string;
+          p_tipo?: string;
+        };
         Returns: string;
       };
       responder_presupuesto: {

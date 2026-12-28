@@ -88,7 +88,9 @@ export function CampoTextoEditor({
         placeholder={placeholder}
       />
       {estado?.error ? (
-        <p className="text-sm text-destructive">{estado.error}</p>
+        <p role="alert" className="text-sm text-destructive">
+          {estado.error}
+        </p>
       ) : null}
       <div className="flex gap-2">
         <Button type="submit" size="sm" disabled={pendiente}>

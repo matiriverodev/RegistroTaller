@@ -69,7 +69,9 @@ export function AccionesEstado({
         />
       </div>
       {estado?.error ? (
-        <p className="text-sm text-destructive">{estado.error}</p>
+        <p role="alert" className="text-sm text-destructive">
+          {estado.error}
+        </p>
       ) : null}
       <div>
         <Button type="submit" disabled={pendiente}>

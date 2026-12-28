@@ -37,7 +37,9 @@ export function PresupuestoForm({ ordenId }: { ordenId: string }) {
       tipo: i.tipo,
       descripcion: i.descripcion,
       cantidad: Number(i.cantidad),
-      precio_unitario: Number(i.precio_unitario.replace(",", ".")),
+      precio_unitario: i.precio_unitario.trim()
+        ? Number(i.precio_unitario.replace(",", "."))
+        : null,
     })),
   );
 
@@ -85,6 +87,7 @@ export function PresupuestoForm({ ordenId }: { ordenId: string }) {
               </select>
               <Input
                 aria-label="Descripción"
+                required
                 placeholder="Descripción"
                 value={item.descripcion}
                 onChange={(e) =>
@@ -93,6 +96,7 @@ export function PresupuestoForm({ ordenId }: { ordenId: string }) {
               />
               <Input
                 aria-label="Cantidad"
+                required
                 type="number"
                 min={1}
                 step={1}
@@ -104,6 +108,7 @@ export function PresupuestoForm({ ordenId }: { ordenId: string }) {
               />
               <Input
                 aria-label="Precio unitario"
+                required
                 type="number"
                 min={0}
                 step="0.01"
@@ -147,7 +152,9 @@ export function PresupuestoForm({ ordenId }: { ordenId: string }) {
       </div>
 
       {estado?.error ? (
-        <p className="text-sm text-destructive">{estado.error}</p>
+        <p role="alert" className="text-sm text-destructive">
+          {estado.error}
+        </p>
       ) : null}
 
       <div>
