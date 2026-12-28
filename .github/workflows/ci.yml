@@ -20,3 +20,28 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm format:check
       - run: pnpm build
+
+  base-de-datos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Iniciar PostgreSQL local con migraciones y datos de ejemplo
+        run: pnpm exec supabase db start
+      - name: Ejecutar pgTAP con datos de ejemplo
+        run: pnpm db:test
+      - name: Reaplicar las migraciones sin datos de ejemplo
+        run: pnpm db:reset --no-seed
+      - name: Ejecutar pgTAP sin datos de ejemplo
+        run: pnpm db:test
+      - name: Detener Supabase y eliminar los datos temporales
+        if: always()
+        run: pnpm supabase:stop --no-backup

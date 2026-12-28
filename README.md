@@ -95,6 +95,12 @@ El CLI de Supabase se instala como dependencia de desarrollo, así que no hace f
   - `server.ts`: para Server Components, Server Functions y Route Handlers.
   - `proxy.ts`: refresca la sesión en cada request desde `src/proxy.ts`.
 
+### Pruebas de base de datos en CI
+
+En cada PR y en cada push a `main`, el trabajo `base-de-datos` inicia PostgreSQL con Supabase en Docker, aplica las migraciones y ejecuta `pnpm db:test` con datos de ejemplo. Después reconstruye la base temporal sin esos datos y repite las pruebas. Al finalizar elimina los contenedores y volúmenes del proyecto de CI, incluso si falla una prueba.
+
+Cuando cambies una regla de negocio, agregá su caso en `supabase/tests/database/` y actualizá el conteo de `plan(...)` del archivo. Creá los datos necesarios dentro de la transacción de prueba para que el caso funcione sin `seed.sql`.
+
 ### Estructura
 
 ```
