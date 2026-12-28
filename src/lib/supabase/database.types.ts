@@ -484,6 +484,14 @@ export type Database = {
       };
       es_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       es_personal: { Args: Record<PropertyKey, never>; Returns: boolean };
+      estado_foto: {
+        Args: { p_ruta: string };
+        Returns: {
+          existe: boolean;
+          propia: boolean;
+          registrada: boolean;
+        }[];
+      };
       generar_codigo_interno: {
         Args: Record<PropertyKey, never>;
         Returns: string;

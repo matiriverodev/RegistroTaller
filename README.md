@@ -95,6 +95,14 @@ El CLI de Supabase se instala como dependencia de desarrollo, así que no hace f
   - `server.ts`: para Server Components, Server Functions y Route Handlers.
   - `proxy.ts`: refresca la sesión en cada request desde `src/proxy.ts`.
 
+### Fotos de ingreso
+
+Recepción y administración pueden subir y quitar fotos mientras la orden esté abierta. El navegador carga cada imagen directamente en el bucket privado `orden-fotos` con la sesión del usuario. El máximo es 5 MiB (5.242.880 bytes) por archivo. Se admiten JPG, PNG, WebP y HEIC. Las vistas previas usan enlaces firmados durante una hora.
+
+Si se pierde la conexión, reintentá sin cambiar el archivo ni recargar la página. Si el archivo se borró pero quedó la referencia, volvé a pulsar «Quitar foto» en la orden abierta. Las demás fotos siguen disponibles aunque falte una vista previa.
+
+Para investigar incidencias, ejecutá [fotos_pendientes.sql](supabase/diagnostico/fotos_pendientes.sql) con acceso de lectura a Storage y a las órdenes. La consulta identifica referencias sin archivo, rutas que corresponden a otra orden y archivos sin referencia de más de 15 minutos. Si la orden se cerró durante la carga, revisá el caso con el taller. Confirmá la ruta y la ausencia de una referencia antes de eliminar un archivo mediante la API o el panel de Storage. No borres filas directamente de `storage.objects`.
+
 ### Pruebas de base de datos en CI
 
 En cada PR y en cada push a `main`, el trabajo `base-de-datos` inicia PostgreSQL con Supabase en Docker, aplica las migraciones y ejecuta `pnpm db:test` con datos de ejemplo. Después reconstruye la base temporal sin esos datos y repite las pruebas. Al finalizar elimina los contenedores y volúmenes del proyecto de CI, incluso si falla una prueba.

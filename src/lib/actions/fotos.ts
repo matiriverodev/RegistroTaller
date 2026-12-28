@@ -3,116 +3,146 @@
 import { revalidatePath } from "next/cache";
 
 import { requireUsuario } from "@/lib/auth";
+import { esIdValido } from "@/lib/lecturas";
 import { createClient } from "@/lib/supabase/server";
 
-export type EstadoFotos = { error?: string; ok?: boolean } | undefined;
+type Cliente = Awaited<ReturnType<typeof createClient>>;
+type Resultado = { error: string } | { ok: true };
 
-const TAMANO_MAXIMO = 5 * 1024 * 1024; // 5 MB
-const TIPOS_VALIDOS = ["image/jpeg", "image/png", "image/webp", "image/heic"];
-
-function texto(formData: FormData, campo: string): string {
-  return String(formData.get(campo) ?? "").trim();
+async function estadoFoto(db: Cliente, ruta: string) {
+  const { data, error } = await db
+    .rpc("estado_foto", { p_ruta: ruta })
+    .single();
+  return error ? null : data;
 }
 
-async function ordenEditable(ordenId: string) {
-  const supabase = await createClient();
-  const { data: orden } = await supabase
-    .from("ordenes")
-    .select("id, estado")
-    .eq("id", ordenId)
-    .maybeSingle();
-  if (
-    !orden ||
-    orden.estado === "entregada" ||
-    orden.estado === "devuelta_sin_reparar"
-  ) {
-    return null;
-  }
-  return supabase;
+// Storage puede devolver éxito con una lista vacía si RLS impide borrar.
+// Si se perdió la respuesta, verificar la ausencia antes de tocar la referencia.
+async function quitarArchivo(db: Cliente, ruta: string) {
+  const { data, error } = await db.storage.from("orden-fotos").remove([ruta]);
+  if (!error && data?.some((objeto) => objeto.name === ruta)) return true;
+  return (await estadoFoto(db, ruta))?.existe === false;
 }
 
-// Sube una foto a Storage y registra la referencia en orden_fotos.
-// La ruta es "<orden_id>/<uuid>-<nombre>", igual que espera la policy de Storage.
-export async function subirFoto(
-  _estado: EstadoFotos,
-  formData: FormData,
-): Promise<EstadoFotos> {
-  const usuario = await requireUsuario();
-  if (usuario.rol !== "recepcion" && usuario.rol !== "admin") {
-    return { error: "Solo recepción puede subir fotos." };
-  }
-
-  const ordenId = texto(formData, "orden_id");
-  const archivo = formData.get("foto");
-  if (!ordenId || !(archivo instanceof File) || archivo.size === 0) {
-    return { error: "Elegí una foto para subir." };
-  }
-  if (!TIPOS_VALIDOS.includes(archivo.type)) {
-    return { error: "El archivo tiene que ser una imagen (JPG, PNG, WebP)." };
-  }
-  if (archivo.size > TAMANO_MAXIMO) {
-    return { error: "La foto no puede superar los 5 MB." };
-  }
-
-  const supabase = await ordenEditable(ordenId);
-  if (!supabase) {
-    return { error: "La orden está cerrada o no existe." };
-  }
-
-  const nombreSeguro = archivo.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-  const ruta = `${ordenId}/${crypto.randomUUID()}-${nombreSeguro}`;
-
-  const { error: errorSubida } = await supabase.storage
-    .from("orden-fotos")
-    .upload(ruta, archivo, { contentType: archivo.type });
-  if (errorSubida) {
-    return { error: `No se pudo subir la foto: ${errorSubida.message}` };
-  }
-
-  const { error: errorRegistro } = await supabase
-    .from("orden_fotos")
-    .insert({ orden_id: ordenId, ruta });
-  if (errorRegistro) {
-    await supabase.storage.from("orden-fotos").remove([ruta]);
-    return { error: "No se pudo registrar la foto. Probá de nuevo." };
-  }
-
+function exito(ordenId: string): Resultado {
   revalidatePath(`/ordenes/${ordenId}`);
   return { ok: true };
+}
+
+export async function registrarFoto(
+  ordenId: string,
+  archivo: string,
+): Promise<Resultado> {
+  const usuario = await requireUsuario();
+  if (usuario.rol !== "recepcion" && usuario.rol !== "admin")
+    return { error: "Solo recepción puede registrar fotos." };
+  if (
+    typeof ordenId !== "string" ||
+    !esIdValido(ordenId) ||
+    typeof archivo !== "string" ||
+    !esIdValido(archivo.slice(0, 36)) ||
+    !/^\.(jpg|png|webp|heic)$/.test(archivo.slice(36))
+  )
+    return { error: "Foto inválida." };
+
+  const db = await createClient();
+  const ruta = `${ordenId}/${archivo}`;
+  const { error } = await db
+    .from("orden_fotos")
+    .insert({ orden_id: ordenId, ruta });
+  if (!error) return exito(ordenId);
+
+  // Una inserción repetida o una respuesta perdida no justifican borrar la foto.
+  const estado = await estadoFoto(db, ruta);
+  if (estado?.registrada && estado.existe && estado.propia)
+    return exito(ordenId);
+  const motivo =
+    error.code === "P0001"
+      ? error.message + "."
+      : "No se pudo registrar la foto.";
+  if (!estado)
+    return {
+      error: "No se pudo confirmar el registro. Reintentá con la misma foto.",
+    };
+  if (!estado.existe || !estado.propia || estado.registrada)
+    return { error: motivo };
+  if (await quitarArchivo(db, ruta))
+    return {
+      error:
+        motivo + " Se retiró el archivo sin registrar. Podés volver a subirlo.",
+    };
+  console.error("Foto sin registrar pendiente de limpieza", {
+    ordenId,
+    archivo,
+  });
+  return {
+    error:
+      motivo +
+      " El archivo quedó pendiente de limpieza. Avisá a administración.",
+  };
 }
 
 export async function eliminarFoto(
-  _estado: EstadoFotos,
-  formData: FormData,
-): Promise<EstadoFotos> {
+  ordenId: string,
+  fotoId: string,
+): Promise<Resultado> {
   const usuario = await requireUsuario();
-  if (usuario.rol !== "recepcion" && usuario.rol !== "admin") {
+  if (usuario.rol !== "recepcion" && usuario.rol !== "admin")
     return { error: "Solo recepción puede quitar fotos." };
-  }
-
-  const ordenId = texto(formData, "orden_id");
-  const fotoId = texto(formData, "foto_id");
-  const ruta = texto(formData, "ruta");
-  if (!ordenId || !fotoId || !ruta || !ruta.startsWith(`${ordenId}/`)) {
+  if (
+    typeof ordenId !== "string" ||
+    !esIdValido(ordenId) ||
+    typeof fotoId !== "string" ||
+    !esIdValido(fotoId)
+  )
     return { error: "Foto inválida." };
-  }
 
-  const supabase = await ordenEditable(ordenId);
-  if (!supabase) {
-    return { error: "La orden está cerrada o no existe." };
-  }
+  const db = await createClient();
+  const { data: foto, error } = await db
+    .from("orden_fotos")
+    .select("ruta,ordenes(estado)")
+    .eq("orden_id", ordenId)
+    .eq("id", fotoId)
+    .maybeSingle();
+  if (error) return { error: "No se pudo consultar la foto. Reintentá." };
+  if (
+    !foto ||
+    !foto.ruta.startsWith(ordenId + "/") ||
+    foto.ruta.split("/").length !== 2
+  )
+    return {
+      error: "La foto no corresponde a esta orden. Actualizá la página.",
+    };
+  if (
+    !foto.ordenes ||
+    foto.ordenes.estado === "entregada" ||
+    foto.ordenes.estado === "devuelta_sin_reparar"
+  )
+    return { error: "La orden está cerrada." };
 
-  const { error: errorBorrado } = await supabase
+  if (!(await quitarArchivo(db, foto.ruta)))
+    return {
+      error:
+        "No se pudo confirmar el borrado del archivo. Reintentá quitar la foto.",
+    };
+  const { data: eliminada, error: errorFila } = await db
     .from("orden_fotos")
     .delete()
+    .eq("orden_id", ordenId)
     .eq("id", fotoId)
-    .eq("orden_id", ordenId);
-  if (errorBorrado) {
-    return { error: "No se pudo quitar la foto. Probá de nuevo." };
+    .eq("ruta", foto.ruta)
+    .select("id")
+    .maybeSingle();
+  if (errorFila || !eliminada) {
+    console.error("Referencia de foto pendiente de revisión", {
+      ordenId,
+      fotoId,
+    });
+    revalidatePath(`/ordenes/${ordenId}`);
+    return {
+      error:
+        "El archivo ya no está. Volvé a quitar la foto para completar el borrado de la referencia.",
+    };
   }
-
-  await supabase.storage.from("orden-fotos").remove([ruta]);
-
-  revalidatePath(`/ordenes/${ordenId}`);
-  return { ok: true };
+  return exito(ordenId);
 }
