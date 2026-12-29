@@ -66,3 +66,10 @@ export function varianteEstado(estado: EstadoOrden): VarianteBadge {
 export function esEstadoOrden(valor: string): valor is EstadoOrden {
   return estadosOrden.some((e) => e.valor === valor);
 }
+
+export function tituloSalida(estado: EstadoOrden) {
+  if (estado === "entregada") return "Comprobante de entrega";
+  if (estado === "devuelta_sin_reparar")
+    return "Comprobante de devolución sin reparar";
+  return "Borrador de entrega";
+}

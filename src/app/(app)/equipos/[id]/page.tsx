@@ -1,3 +1,4 @@
+import { fecha } from "@/lib/formato";
 import { ErrorLectura } from "@/components/orden/error-lectura";
 import { Paginacion } from "@/components/orden/paginacion";
 import {
@@ -159,9 +160,7 @@ export default async function EquipoPage({
                           </Badge>
                         </td>
                         <td className="px-4 py-3 text-muted-foreground">
-                          {new Date(orden.creado_en).toLocaleDateString(
-                            "es-AR",
-                          )}
+                          {fecha(orden.creado_en)}
                         </td>
                       </tr>
                     ))}

@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 
 import { requireUsuario, type RolUsuario } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { texto, type EstadoAccion } from "@/lib/formularios";
+import { listarCuentas } from "@/lib/personal";
 import { appUrl } from "@/lib/supabase/env";
 
 const ROLES: RolUsuario[] = ["admin", "recepcion", "tecnico"];
@@ -19,8 +21,6 @@ async function requireAdmin() {
 
 export type EstadoInvitacion = { error?: string; exito?: string } | undefined;
 
-export type EstadoAccion = { error?: string } | undefined;
-
 function esRolValido(rol: string): rol is RolUsuario {
   return (ROLES as string[]).includes(rol);
 }
@@ -31,9 +31,9 @@ export async function invitarPersonal(
 ): Promise<EstadoInvitacion> {
   await requireAdmin();
 
-  const nombre = String(formData.get("nombre") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim();
-  const rol = String(formData.get("rol") ?? "");
+  const nombre = texto(formData, "nombre");
+  const email = texto(formData, "email");
+  const rol = texto(formData, "rol");
 
   if (!nombre) {
     return { error: "Completá el nombre." };
@@ -46,35 +46,52 @@ export async function invitarPersonal(
   }
 
   const admin = createAdminClient();
-  const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
-    redirectTo: `${appUrl()}/auth/confirm`,
-    data: { nombre },
-  });
-
-  if (error || !data.user) {
-    const mensaje = error?.message ?? "";
+  const cuentas = await listarCuentas(admin);
+  if (!cuentas) {
     return {
-      error: mensaje.toLowerCase().includes("already")
-        ? "Ya existe un usuario con ese email."
-        : "No se pudo enviar la invitación. Probá de nuevo.",
+      error: "No se pudieron verificar las cuentas. Reintentá más tarde.",
     };
   }
+  const cuenta = cuentas.find(
+    (u) => u.email.toLowerCase() === email.toLowerCase(),
+  );
+  const duplicado = { error: "Ya existe un usuario con ese email." };
+  let id: string;
+  if (cuenta) {
+    if (!cuenta.invitada) return duplicado;
+    id = cuenta.id;
+  } else {
+    const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
+      redirectTo: `${appUrl()}/auth/confirm`,
+      data: { nombre },
+    });
+    if (error || !data.user) {
+      return { error: "No se pudo enviar la invitación. Probá de nuevo." };
+    }
+    id = data.user.id;
+  }
 
+  // Solo insertar. Un reintento nunca debe cambiar el rol ni reactivar un perfil.
   const { error: perfilError } = await admin.from("perfiles").insert({
-    id: data.user.id,
+    id,
     nombre,
     rol,
   });
 
+  if (perfilError?.code === "23505") return duplicado;
   if (perfilError) {
     return {
       error:
-        "Se envió la invitación pero no se pudo crear el perfil. Avisale al equipo técnico.",
+        "Se envió la invitación pero no se pudo crear el perfil. Repetí los datos para completar el perfil sin reenviar el correo.",
     };
   }
 
   revalidatePath("/personal");
-  return { exito: `Invitación enviada a ${email}.` };
+  return {
+    exito: cuenta
+      ? `Perfil creado para ${email} sin reenviar la invitación.`
+      : `Invitación enviada a ${email}.`,
+  };
 }
 
 export async function cambiarRolPersonal(

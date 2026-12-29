@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { listarCuentas } from "@/lib/personal";
+import { ErrorLectura } from "@/components/orden/error-lectura";
 import { requireUsuario } from "@/lib/auth";
 import { nombresRol } from "@/config/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -25,18 +27,16 @@ export default async function PersonalPage() {
   }
 
   const admin = createAdminClient();
-  const [{ data: perfiles, error }, { data: usersData }] = await Promise.all([
+  const [{ data: perfiles, error }, cuentas] = await Promise.all([
     admin.from("perfiles").select("id, nombre, rol, activo").order("nombre"),
-    admin.auth.admin.listUsers(),
+    listarCuentas(admin),
   ]);
 
   if (error) {
     throw new Error("No se pudo cargar el personal");
   }
 
-  const emailsPorId = new Map(
-    (usersData?.users ?? []).map((u) => [u.id, u.email ?? ""]),
-  );
+  const emailsPorId = new Map(cuentas?.map((u) => [u.id, u.email]));
 
   return (
     <div className="flex flex-col gap-6">
@@ -51,7 +51,8 @@ export default async function PersonalPage() {
         <CardHeader>
           <CardTitle>Invitar personal</CardTitle>
           <CardDescription>
-            Le llega un email para que defina su contraseña y entre a la app.
+            Si la invitación ya se envió y falta el perfil, repetí los datos
+            para completarlo sin reenviar el correo.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -67,6 +68,9 @@ export default async function PersonalPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {!cuentas && (
+            <ErrorLectura recurso="la lista de correos del personal" />
+          )}
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -84,7 +88,11 @@ export default async function PersonalPage() {
                     key={perfil.id}
                     id={perfil.id}
                     nombre={perfil.nombre}
-                    email={emailsPorId.get(perfil.id) ?? "—"}
+                    email={
+                      cuentas
+                        ? (emailsPorId.get(perfil.id) ?? "—")
+                        : "No disponible"
+                    }
                     rol={perfil.rol}
                     activo={perfil.activo}
                     esPropio={perfil.id === usuario.id}
