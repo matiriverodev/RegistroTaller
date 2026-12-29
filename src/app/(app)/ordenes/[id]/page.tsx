@@ -18,9 +18,10 @@ import { Seccion } from "@/components/orden/seccion";
 import { StepperEstados } from "@/components/orden/stepper-estados";
 import { requireUsuario } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { formatearPesos } from "@/lib/formato";
+import { fecha, fechaHora, formatearPesos } from "@/lib/formato";
 import { guardarPruebas } from "@/lib/actions/presupuestos";
 import {
+  tituloSalida,
   etiquetaEstado,
   varianteEstado,
   type EstadoOrden,
@@ -103,17 +104,6 @@ function describirEquipo(equipo: OrdenDetalle["equipos"]): string {
   if (!equipo) return "—";
   const detalle = [equipo.marca, equipo.modelo].filter(Boolean).join(" ");
   return `${equipo.tipo}${detalle ? ` ${detalle}` : ""}`;
-}
-
-function fechaHora(iso: string): string {
-  return new Date(iso).toLocaleString("es-AR", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-}
-
-function fecha(iso: string): string {
-  return new Date(iso).toLocaleDateString("es-AR");
 }
 
 const claseBadgeHistorial = "h-4 px-1.5 text-[10px]";
@@ -264,7 +254,7 @@ export default async function OrdenDetallePage({
           >
             {etiquetaEstado(orden.estado)}
           </Badge>
-          <div className="ml-auto flex gap-2 print:hidden">
+          <div className="ml-auto flex flex-wrap gap-2 print:hidden">
             <Button variant="outline" size="sm" asChild>
               <Link href={`/ordenes/${orden.id}/comprobante?tipo=ingreso`}>
                 Comprobante de ingreso
@@ -272,7 +262,7 @@ export default async function OrdenDetallePage({
             </Button>
             <Button variant="outline" size="sm" asChild>
               <Link href={`/ordenes/${orden.id}/comprobante?tipo=entrega`}>
-                Comprobante de entrega
+                {tituloSalida(orden.estado)}
               </Link>
             </Button>
           </div>

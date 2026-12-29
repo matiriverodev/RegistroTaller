@@ -3,12 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon } from "lucide-react";
 
+import { ErrorLectura } from "@/components/orden/error-lectura";
+import { esIdValido, registrarErrorLectura } from "@/lib/lecturas";
 import { BotonImprimir } from "@/app/(app)/ordenes/[id]/comprobante/boton-imprimir";
 import { TALLER } from "@/config/taller";
 import { requireUsuario } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { etiquetaEstado } from "@/config/estados";
-import { formatearPesos } from "@/lib/formato";
+import { tituloSalida, etiquetaEstado } from "@/config/estados";
+import { fechaHora, formatearPesos } from "@/lib/formato";
 import type { Database, Tables } from "@/lib/supabase/database.types";
 import { Button } from "@/components/ui/button";
 
@@ -27,10 +29,6 @@ type OrdenComprobante = Tables<"ordenes"> & {
     respuesta: Database["public"]["Enums"]["respuesta_presupuesto"];
   }[];
 };
-
-function fechaLarga(iso: string): string {
-  return new Date(iso).toLocaleDateString("es-AR", { dateStyle: "long" });
-}
 
 function describirEquipo(equipo: OrdenComprobante["equipos"]): string {
   if (!equipo) return "—";
@@ -72,9 +70,10 @@ export default async function ComprobantePage({
     tipo === "entrega" ? "entrega" : "ingreso";
 
   await requireUsuario();
+  if (!esIdValido(id)) notFound();
   const supabase = await createClient();
 
-  const { data: orden } = await supabase
+  const { data: orden, error } = await supabase
     .from("ordenes")
     .select(
       "*, equipos(tipo, marca, modelo, numero_serie, codigo_interno), clientes(nombre, telefono, email), presupuestos(id, version, total, respuesta)",
@@ -82,6 +81,10 @@ export default async function ComprobantePage({
     .eq("id", id)
     .maybeSingle();
 
+  if (error) {
+    registrarErrorLectura("comprobante", error);
+    return <ErrorLectura recurso="el comprobante" />;
+  }
   if (!orden) {
     notFound();
   }
@@ -90,10 +93,14 @@ export default async function ComprobantePage({
     (a, b) => b.version - a.version,
   )[0];
 
+  const borrador =
+    tipoComprobante === "entrega" &&
+    orden.estado !== "entregada" &&
+    orden.estado !== "devuelta_sin_reparar";
   const titulo =
     tipoComprobante === "ingreso"
       ? "Comprobante de ingreso"
-      : "Comprobante de entrega";
+      : tituloSalida(orden.estado);
 
   return (
     <div className="flex flex-col gap-6 print:gap-4">
@@ -104,7 +111,7 @@ export default async function ComprobantePage({
             Volver a la orden
           </Link>
         </Button>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" asChild>
             <Link
               href={`/ordenes/${orden.id}/comprobante?tipo=${
@@ -112,7 +119,7 @@ export default async function ComprobantePage({
               }`}
             >
               {tipoComprobante === "ingreso"
-                ? "Ver comprobante de entrega"
+                ? tituloSalida(orden.estado)
                 : "Ver comprobante de ingreso"}
             </Link>
           </Button>
@@ -126,7 +133,7 @@ export default async function ComprobantePage({
             <h1 className="font-mono text-4xl font-semibold tracking-tight">
               OT {String(orden.numero).padStart(6, "0")}
             </h1>
-            <p className="text-sm text-neutral-500">{titulo}</p>
+            <p className="text-sm font-semibold">{titulo}</p>
             <p className="text-xs text-neutral-500">
               Estado: {etiquetaEstado(orden.estado)}
             </p>
@@ -174,45 +181,57 @@ export default async function ComprobantePage({
           </div>
 
           {tipoComprobante === "entrega" && orden.diagnostico ? (
-            <Dato etiqueta="Trabajo realizado">{orden.diagnostico}</Dato>
+            <Dato etiqueta="Diagnóstico">{orden.diagnostico}</Dato>
+          ) : null}
+
+          {tipoComprobante === "entrega" && orden.pruebas ? (
+            <Dato etiqueta="Pruebas realizadas">{orden.pruebas}</Dato>
           ) : null}
 
           {tipoComprobante === "entrega" && ultimoPresupuesto ? (
             <Dato etiqueta="Presupuesto">
               <p>
                 <span className="font-mono">v{ultimoPresupuesto.version}</span>{" "}
-                ·{" "}
-                <span className="font-mono">
-                  {formatearPesos(ultimoPresupuesto.total)}
-                </span>
-                {ultimoPresupuesto.respuesta === "aprobado"
-                  ? " (aprobado por el cliente)"
-                  : ""}
+                · {ultimoPresupuesto.respuesta}
               </p>
+              {ultimoPresupuesto.respuesta === "aprobado" && (
+                <p>
+                  Importe acordado{" "}
+                  <span className="font-mono">
+                    {formatearPesos(ultimoPresupuesto.total)}
+                  </span>
+                </p>
+              )}
             </Dato>
           ) : null}
 
           <div className="grid gap-5 sm:grid-cols-2">
             <Dato etiqueta="Ingreso">
-              <span className="font-mono">{fechaLarga(orden.creado_en)}</span>
+              <span className="font-mono">{fechaHora(orden.creado_en)}</span>
             </Dato>
-            {orden.retirada_en ? (
+            {tipoComprobante === "entrega" && orden.retirada_en ? (
               <Dato etiqueta="Retiro">
                 <span className="font-mono">
-                  {fechaLarga(orden.retirada_en)}
+                  {fechaHora(orden.retirada_en)}
                 </span>
               </Dato>
             ) : null}
           </div>
 
-          <div className="mt-6 grid grid-cols-2 gap-8">
-            <div className="border-t border-neutral-300 pt-2 text-center text-xs text-neutral-500">
-              Firma del cliente
+          {borrador ? (
+            <p className="font-semibold">
+              Borrador sin validez como constancia de retiro.
+            </p>
+          ) : (
+            <div className="mt-6 grid grid-cols-2 gap-8">
+              <div className="border-t border-neutral-300 pt-2 text-center text-xs text-neutral-500">
+                Firma del cliente
+              </div>
+              <div className="border-t border-neutral-300 pt-2 text-center text-xs text-neutral-500">
+                Firma del taller
+              </div>
             </div>
-            <div className="border-t border-neutral-300 pt-2 text-center text-xs text-neutral-500">
-              Firma del taller
-            </div>
-          </div>
+          )}
         </div>
       </article>
     </div>

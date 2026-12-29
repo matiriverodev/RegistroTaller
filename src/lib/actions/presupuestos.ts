@@ -6,11 +6,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { requireUsuario } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-export type EstadoAccion = { error?: string } | undefined;
-
-function texto(formData: FormData, campo: string): string {
-  return String(formData.get(campo) ?? "").trim();
-}
+import { texto, type EstadoAccion } from "@/lib/formularios";
 
 type ItemPresupuesto = {
   tipo: Database["public"]["Enums"]["tipo_item_presupuesto"];

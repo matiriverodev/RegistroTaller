@@ -6,12 +6,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { requireUsuario } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-export type EstadoOrden = { error?: string } | undefined;
-
-function texto(formData: FormData, campo: string): string {
-  const valor = formData.get(campo);
-  return typeof valor === "string" ? valor.trim() : "";
-}
+import { texto, type EstadoAccion } from "@/lib/formularios";
 
 // Registra el ingreso de un equipo: crea o reutiliza cliente y equipo, y abre
 // la orden en estado "recibida". Solo recepción (y admin) puede hacerlo.
@@ -91,9 +86,9 @@ export async function crearOrden(
 // Cambia el estado de una orden a través de la función cambiar_estado_orden,
 // que valida la transición, el rol y los requisitos (presupuesto, pruebas).
 export async function cambiarEstadoOrden(
-  _estado: EstadoOrden,
+  _estado: EstadoAccion,
   formData: FormData,
-): Promise<EstadoOrden> {
+): Promise<EstadoAccion> {
   await requireUsuario();
 
   const ordenId = texto(formData, "orden_id");

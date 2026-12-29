@@ -109,6 +109,21 @@ En cada PR y en cada push a `main`, el trabajo `base-de-datos` inicia PostgreSQL
 
 Cuando cambies una regla de negocio, agregá su caso en `supabase/tests/database/` y actualizá el conteo de `plan(...)` del archivo. Creá los datos necesarios dentro de la transacción de prueba para que el caso funcione sin `seed.sql`.
 
+### Pruebas de navegador
+
+Con Node 22, Bash, Docker y las dependencias del proyecto instaladas, ejecutá desde la raíz del repositorio
+
+```bash
+pnpm exec playwright install chromium --only-shell
+pnpm test:e2e
+```
+
+En Linux, si faltan bibliotecas del navegador, agregá `--with-deps` a la instalación de Chromium. El proceso necesita acceso a Docker y los puertos locales 3199, 8183 y 56320–56329 libres.
+
+[El script](scripts/e2e.sh) crea un proyecto Supabase temporal, ejecuta pgTAP con y sin datos de ejemplo y compila Next.js con la URL y las claves de esa instancia. Usa correo local y elimina los contenedores y volúmenes temporales al finalizar. La compilación de prueba ocupa `.next`. Antes de usar `pnpm start` con otro entorno, volvé a compilar para ese destino.
+
+[Los casos de Chromium](e2e/taller.spec.ts) cubren la entrega con presupuesto revisado, la devolución sin reparar y la recuperación de una invitación. El servidor corre en UTC. La zona del taller se configura en [taller.ts](src/config/taller.ts) y se aplica también al imprimir.
+
 ### Estructura
 
 ```

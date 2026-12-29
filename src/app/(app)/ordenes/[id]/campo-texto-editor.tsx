@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { PencilIcon } from "lucide-react";
 
-import type { EstadoAccion } from "@/lib/actions/presupuestos";
+import type { EstadoAccion } from "@/lib/formularios";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -37,9 +37,11 @@ export function CampoTextoEditor({
   const [editando, setEditando] = useState(false);
   const [texto, setTexto] = useState(valor ?? "");
 
+  const [mostrarError, setMostrarError] = useState(false);
   const [prevEstado, setPrevEstado] = useState(estado);
   if (estado !== prevEstado) {
     setPrevEstado(estado);
+    setMostrarError(Boolean(estado?.error));
     if (estado && !estado.error) {
       setEditando(false);
     }
@@ -65,6 +67,7 @@ export function CampoTextoEditor({
             variant="outline"
             size="sm"
             onClick={() => {
+              setMostrarError(false);
               setTexto(valor ?? "");
               setEditando(true);
             }}
@@ -87,7 +90,7 @@ export function CampoTextoEditor({
         onChange={(e) => setTexto(e.target.value)}
         placeholder={placeholder}
       />
-      {estado?.error ? (
+      {mostrarError && estado?.error ? (
         <p role="alert" className="text-sm text-destructive">
           {estado.error}
         </p>
@@ -98,6 +101,7 @@ export function CampoTextoEditor({
         </Button>
         <Button
           type="button"
+          disabled={pendiente}
           variant="ghost"
           size="sm"
           onClick={() => setEditando(false)}
