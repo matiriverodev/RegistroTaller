@@ -17,6 +17,12 @@ La interfaz está en español, es adaptable a celular y computadora, e incluye *
 
 Así, cuando un cliente consulta, el taller puede informarle en qué estado está su equipo y qué falta para que pueda retirarlo.
 
+## Presupuestos en PDF
+
+Desde el detalle de la orden, buscá la versión que querés compartir. **Descargar PDF** guarda un archivo como `OT-000128-presupuesto-v2.pdf`. **Ver e imprimir** lo abre en otra pestaña para imprimir en A4 desde el visor del navegador. Si tu dispositivo descarga los PDF automáticamente, abrí el archivo e imprimilo desde allí.
+
+Recepción, técnicos y administración pueden consultar las versiones de las órdenes a las que tienen acceso con un perfil activo. El documento muestra la fecha de creación en la zona del taller, el estado de esa versión, los materiales, la mano de obra y el total en pesos argentinos. Usa los importes guardados y los datos actuales del cliente, del equipo y de [la configuración del taller](src/config/taller.ts). No incluye fotos, diagnóstico ni notas internas. Los comprobantes de ingreso y entrega siguen separados.
+
 ## Objetivos
 
 - Seguir cada reparación de punta a punta: ingreso, diagnóstico, presupuesto, reparación, pruebas y entrega.
@@ -40,6 +46,7 @@ MVP funcional completo (ver `PLAN.md`): acceso por roles, órdenes de punta a pu
 - [Next.js](https://nextjs.org) (App Router) con TypeScript
 - [Tailwind CSS](https://tailwindcss.com) y [shadcn/ui](https://ui.shadcn.com)
 - [Supabase](https://supabase.com): autenticación del personal, PostgreSQL y almacenamiento de fotos
+- PDF A4 generados en el servidor con `pdfmake` y verificados con `unpdf` en Playwright.
 - Despliegue en [Vercel](https://vercel.com)
 
 ## Desarrollo

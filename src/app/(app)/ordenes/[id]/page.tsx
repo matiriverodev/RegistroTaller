@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeftIcon } from "lucide-react";
+import { ArrowLeftIcon, DownloadIcon, PrinterIcon } from "lucide-react";
 
 import { AccionesEstado } from "@/app/(app)/ordenes/[id]/acciones-estado";
 import { CampoTextoEditor } from "@/app/(app)/ordenes/[id]/campo-texto-editor";
@@ -428,6 +428,26 @@ export default async function OrdenDetallePage({
                         ))}
                       </tbody>
                     </table>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" asChild>
+                      <a
+                        href={`/ordenes/${orden.id}/presupuestos/${presupuesto.id}/pdf?descargar=1`}
+                        aria-label={`Descargar PDF del presupuesto v${presupuesto.version}`}
+                      >
+                        <DownloadIcon /> Descargar PDF
+                      </a>
+                    </Button>
+                    <Button variant="ghost" asChild>
+                      <a
+                        href={`/ordenes/${orden.id}/presupuestos/${presupuesto.id}/pdf`}
+                        target="_blank"
+                        rel="noopener"
+                        aria-label={`Ver e imprimir presupuesto v${presupuesto.version} en otra pestaña`}
+                      >
+                        <PrinterIcon /> Ver e imprimir
+                      </a>
+                    </Button>
                   </div>
                   {puedeResponder &&
                   presupuesto.id === ultimoPresupuesto?.id ? (
