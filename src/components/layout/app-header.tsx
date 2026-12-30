@@ -92,9 +92,17 @@ export function AppHeader({
           </nav>
         )}
 
-        {children ? (
-          <div className="ml-auto flex items-center gap-1">{children}</div>
-        ) : null}
+        <div className="ml-auto flex items-center gap-1">
+          {!privado && pathname === "/" && (
+            <a
+              href="#funcionalidades"
+              className="mr-4 hidden rounded-sm text-sm font-medium hover:underline focus-visible:ring-2 sm:block"
+            >
+              Funcionalidades
+            </a>
+          )}
+          {children}
+        </div>
       </div>
     </header>
   );

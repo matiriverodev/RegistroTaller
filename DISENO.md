@@ -295,7 +295,7 @@ recepción y técnicos. El acceso debe quedar visible en el primer vistazo.
 Con perfil activo, la misma URL abre directamente el listado de §5.2.
 Reservar el menú de órdenes para el personal, también en celular.
 
-**Composición prevista (7.2).** Usar la orden de ejemplo OT—000128 como
+**Presentación visual (7.2).** Usar la orden de ejemplo OT—000128 como
 protagonista frente al título. En celular, ubicarla debajo de las acciones.
 Reutilizar Geist, Geist Mono, verde placa y las etiquetas de estado del
 producto. Identificar el ejemplo como ficticio. Evitar controles simulados
@@ -305,7 +305,19 @@ por ingreso, diagnóstico, reparación y entrega.
 Alternar ejemplos y texto para mostrar la búsqueda y el historial, las
 evidencias de la reparación y el trabajo por roles. Cerrar con el acceso del
 personal. Conservar la jerarquía en ambos temas. El progreso animado de la
-orden debe tener una versión estática con movimiento reducido.
+orden tiene una versión estática con movimiento reducido.
+
+En `src/components/portada/`, el dibujo vectorial de la notebook y sus
+pistas se apoyan sobre una placa verde oscura en ambos temas. El ejemplo
+de cinco hitos resume un caso concreto. Mantener el flujo completo de
+estados en el detalle privado. Los tres tramos hasta «Reparación» se
+dibujan una vez, en 900 ms en total.
+
+Desde 1024 px, ubicar la orden junto al texto. A partir de 768 px,
+alternar la ubicación de los ejemplos de listado, presupuesto y entrega.
+En pantallas chicas, mostrar cada explicación antes de su ejemplo. El
+enlace del encabezado a las funcionalidades aparece desde 640 px. El
+enlace junto al botón de acceso permanece disponible en todos los anchos.
 
 ### 5.1 Login (`src/app/login/`)
 

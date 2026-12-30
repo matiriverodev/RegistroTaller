@@ -415,10 +415,19 @@ test("Portada pública, acceso al tablero y cierre de sesión", async ({
   await expect(portada).toBeVisible();
   await expect(page.getByRole("link", { name: "Órdenes" })).toHaveCount(0);
   await expect(page.getByLabel("Buscar órdenes")).toHaveCount(0);
-  await page
+  await page.getByRole("link", { name: "Ver funcionalidades" }).click();
+  await expect(page).toHaveURL(/#funcionalidades$/);
+  await expect(
+    page.getByRole("heading", {
+      name: "Una orden para todo el trabajo del taller",
+    }),
+  ).toBeInViewport();
+  const accesos = page
     .getByRole("main")
-    .getByRole("link", { name: "Iniciar sesión" })
-    .click();
+    .getByRole("link", { name: "Iniciar sesión" });
+  await expect(accesos).toHaveCount(2);
+  await expect(accesos.last()).toHaveAttribute("href", "/login");
+  await accesos.first().click();
   await expect(page).toHaveURL("/login");
   await expect(page.locator("#email")).toBeVisible();
   for (const ruta of [
@@ -458,5 +467,36 @@ test("Un perfil desactivado pierde el acceso sin bucles de redirección", async 
   ).toBeVisible();
   await expect(page.getByLabel("Buscar órdenes")).toHaveCount(0);
   await page.goto("/cuenta");
+  await expect(page).toHaveURL("/login");
+});
+
+test("La portada móvil conserva la orden y respeta el movimiento reducido", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto("/");
+  const ejemplo = page.locator("figure");
+  await expect(ejemplo).toContainText("OT—000128");
+  await expect(ejemplo.locator('[aria-current="step"]')).toHaveText(
+    "Reparación",
+  );
+  await expect(page.getByRole("button", { name: "Abrir menú" })).toHaveCount(0);
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(ejemplo.locator(".portada-avance").first()).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+  await page.getByRole("button", { name: "Cambiar tema claro/oscuro" }).click();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(ejemplo.locator(".portada-avance").first()).toHaveCSS(
+    "animation-name",
+    "portada-avanzar",
+  );
+  await page.getByRole("link", { name: "Acceso del personal" }).click();
   await expect(page).toHaveURL("/login");
 });
