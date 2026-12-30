@@ -1,5 +1,6 @@
 import "server-only";
-import pdfmake from "pdfmake";
+import pdfmake from "pdfmake/build/pdfmake";
+import courier from "pdfmake/build/standard-fonts/Courier";
 import fuentes from "pdfmake/build/vfs_fonts";
 import type { Content, TableCell } from "pdfmake";
 import type { Tables } from "@/lib/supabase/database.types";
@@ -24,18 +25,11 @@ type Presupuesto = Pick<
   };
 };
 
-// Usar las fuentes incluidas en el paquete, sin descargar recursos ni leer archivos del taller.
+// La distribución autocontenida usa fuentes en memoria. Así el servidor no
+// necesita resolver módulos de PDFKit ni leer recursos del sistema de archivos.
 pdfmake.setUrlAccessPolicy(() => false);
-pdfmake.setLocalAccessPolicy(
-  (nombre) => nombre === "Courier" || nombre === "Courier-Bold",
-);
-pdfmake.setFonts({
-  Roboto: {
-    normal: Buffer.from(fuentes["Roboto-Regular.ttf"] as string, "base64"),
-    bold: Buffer.from(fuentes["Roboto-Medium.ttf"] as string, "base64"),
-  },
-  Mono: { normal: "Courier", bold: "Courier-Bold" },
-});
+pdfmake.addVirtualFileSystem(fuentes);
+pdfmake.addFontContainer(courier);
 
 const verde = "#155E4C";
 const gris = "#46544F";
@@ -108,7 +102,7 @@ export function generarPresupuesto(p: Presupuesto, items: Item[]) {
         lineHeight: 1.15,
       },
       styles: {
-        numero: { font: "Mono", alignment: "right", fontSize: 9.5 },
+        numero: { font: "Courier", alignment: "right", fontSize: 9.5 },
         etiqueta: { fontSize: 9, color: gris, margin: [0, 0, 0, 3] },
       },
       footer: (pagina, total) => ({
@@ -125,7 +119,7 @@ export function generarPresupuesto(p: Presupuesto, items: Item[]) {
           columns: [
             {
               stack: [
-                { text: ot, font: "Mono", bold: true, fontSize: 24 },
+                { text: ot, font: "Courier", bold: true, fontSize: 24 },
                 { text: version, fontSize: 17, bold: true, color: verde },
               ],
             },
@@ -179,7 +173,7 @@ export function generarPresupuesto(p: Presupuesto, items: Item[]) {
                 { text: ajustable(equipo), bold: true },
                 {
                   text: equipos.codigo_interno,
-                  font: "Mono",
+                  font: "Courier",
                   margin: [0, 3, 0, 0],
                 },
                 ...(equipos.numero_serie
@@ -204,7 +198,7 @@ export function generarPresupuesto(p: Presupuesto, items: Item[]) {
               text: formatearPesos(p.total),
               width: "auto",
               margin: [16, 0, 0, 0],
-              font: "Mono",
+              font: "Courier",
               fontSize: 15,
               bold: true,
               color: verde,

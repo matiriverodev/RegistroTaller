@@ -135,6 +135,8 @@ En Linux, si faltan bibliotecas del navegador, agregá `--with-deps` a la instal
 
 [Los casos de Chromium](e2e/taller.spec.ts) cubren la entrega con presupuesto revisado, la devolución sin reparar, la recuperación de una invitación y el visor de fotos en escritorio y con emulación móvil. El servidor corre en UTC. La zona del taller se configura en [taller.ts](src/config/taller.ts) y se aplica también al imprimir.
 
+El servidor de Playwright arranca con `--no-experimental-require-module` para detectar dependencias CommonJS que intenten cargar ESM con `require()`. Next.js debe empaquetar `pdfmake` con la ruta privada. Para comprobar la descarga y la vista A4 con datos ficticios, ejecutá `pnpm test:e2e --grep "Presupuestos A4"`. Un error de PDF identifica la etapa fallida sin exponer información del cliente.
+
 ### Estructura
 
 ```

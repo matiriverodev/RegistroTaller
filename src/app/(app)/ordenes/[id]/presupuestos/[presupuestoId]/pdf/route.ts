@@ -1,14 +1,17 @@
 import { getUsuarioActual } from "@/lib/auth";
 import { esIdValido, registrarErrorLectura } from "@/lib/lecturas";
 import { createClient } from "@/lib/supabase/server";
-import { generarPresupuesto, type Item } from "./documento";
+import type { Item } from "./documento";
 
 const privado = { "Cache-Control": "private, no-store" };
 
-function errorLectura(error: { code?: string }) {
-  registrarErrorLectura("presupuesto-pdf", error);
+function errorPDF(
+  etapa: "version" | "items" | "datos" | "carga" | "generacion",
+  error: { code?: string } = {},
+) {
+  registrarErrorLectura(`presupuesto-pdf-${etapa}`, error);
   return new Response(
-    "No se pudo generar el presupuesto. Volvé a intentarlo.",
+    `No se pudo generar el presupuesto. Volvé a intentarlo. Referencia: PDF-${etapa}.`,
     {
       status: 500,
       headers: privado,
@@ -43,7 +46,7 @@ export async function GET(
     .eq("orden_id", id)
     .eq("id", presupuestoId)
     .maybeSingle();
-  if (error) return errorLectura(error);
+  if (error) return errorPDF("version", error);
   if (!data) return noEncontrado();
 
   // Las versiones son inmutables. Paginar evita exportar una lista truncada por PostgREST.
@@ -56,19 +59,23 @@ export async function GET(
       .eq("presupuesto_id", presupuestoId)
       .order("id")
       .range(items.length, items.length + limite - 1);
-    if (error) return errorLectura(error);
+    if (error) return errorPDF("items", error);
     items.push(...pagina);
     if (pagina.length < limite) break;
   } while (true);
   if (!items.length || items.some((item) => item.subtotal === null))
-    return errorLectura({});
+    return errorPDF("datos");
 
   const numero = String(data.ordenes.numero).padStart(6, "0");
   const modo =
     new URL(request.url).searchParams.get("descargar") === "1"
       ? "attachment"
       : "inline";
+  // Cargar el generador después de validar el acceso y distinguir errores de inicio.
+  let etapa: "carga" | "generacion" = "carga";
   try {
+    const { generarPresupuesto } = await import("./documento");
+    etapa = "generacion";
     const pdf = await generarPresupuesto(data, items);
     return new Response(new Uint8Array(pdf), {
       headers: {
@@ -78,6 +85,6 @@ export async function GET(
       },
     });
   } catch {
-    return errorLectura({});
+    return errorPDF(etapa);
   }
 }
