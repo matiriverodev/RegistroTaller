@@ -608,3 +608,50 @@ test("Metadatos, teclado y aislamiento de la portada", async ({
       expect(contenido.split("</head>")[0]).toContain('property="og:image"');
   }
 });
+
+test("Paginación filtrada y vencimiento de la sesión del personal", async ({
+  page,
+}) => {
+  const lote = "Portada" + randomUUID().slice(0, 8);
+  sql(`insert into clientes (nombre,telefono)
+    select '${lote}-'||lpad(i::text,2,'0'),'Prueba-'||i from generate_series(1,26) i;
+    insert into equipos (cliente_id,tipo)
+    select id,'Notebook' from clientes where nombre like '${lote}-%';
+    insert into ordenes (cliente_id,equipo_id,falla_reportada)
+    select c.id,e.id,'Prueba de paginación' from equipos e join clientes c on e.cliente_id=c.id
+    where c.nombre like '${lote}-%' order by c.nombre;`);
+  await ingresar(page, "recepcion");
+  await page.getByLabel("Buscar órdenes").fill(lote);
+  await page.getByLabel("Filtrar por estado").selectOption("recibida");
+  await page.getByRole("button", { name: "Buscar", exact: true }).click();
+  const filas = page.locator("tbody tr");
+  await expect(filas).toHaveCount(25);
+  await page.getByRole("link", { name: "Siguiente" }).click();
+  await expect(filas).toHaveCount(1);
+  await expect(filas).toContainText(lote + "-01");
+  await expect(page.getByLabel("Buscar órdenes")).toHaveValue(lote);
+  await expect(page.getByLabel("Filtrar por estado")).toHaveValue("recibida");
+  const segunda = page.url();
+  await page.getByRole("link", { name: "Anterior" }).click();
+  await expect(filas).toHaveCount(25);
+
+  // Vencer las cookies del navegador sin cerrar la sesión desde la aplicación.
+  const sesion = (await page.context().cookies()).filter((c) =>
+    c.name.includes("-auth-token"),
+  );
+  expect(sesion.length).toBeGreaterThan(0);
+  await page.context().addCookies(
+    sesion.map((c) => ({
+      ...c,
+      expires: Math.floor(Date.now() / 1000) - 60,
+    })),
+  );
+  await page.goto(segunda);
+  await expect(
+    page.getByRole("heading", { name: "Cada reparación, bajo control." }),
+  ).toBeVisible();
+  await expect(filas).toHaveCount(0);
+  await expect(page.getByRole("main")).not.toContainText(lote);
+  await page.goto("/cuenta");
+  await expect(page).toHaveURL("/login");
+});
