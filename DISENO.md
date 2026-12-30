@@ -326,6 +326,13 @@ Las respuestas empiezan cerradas. Los elementos `details` comparten el mismo
 `name` para que abrir una pregunta cierre la anterior. Volver a activar la
 pregunta abierta deja todas cerradas.
 
+Al cambiar de pregunta, contraer la respuesta anterior en 300 ms y expandir
+la nueva en 350 ms al mismo tiempo. Las filas acompañan el cambio de altura
+real del contenido. Usar `ease-in-out`, 250 ms para la opacidad y 300 ms
+para el giro de la flecha. Con movimiento reducido, cambiar de inmediato.
+Sin soporte para `::details-content` y transiciones discretas, conservar
+la apertura y el cierre nativos.
+
 **Accesibilidad y vista previa (7.3).** Mantener un único H1. Al activar
 «Ver funcionalidades», el foco pasa a la sección para continuar desde allí
 con Tab. El indicador de foco debe distinguirse en los dos temas y quedar

@@ -25,3 +25,29 @@
 .portada :is(a, summary) {
   scroll-margin-top: 5rem;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .portada summary svg {
+    transition: rotate 300ms ease-in-out;
+  }
+
+  @supports selector(details::details-content) and
+    (transition-behavior: allow-discrete) {
+    .portada details::details-content {
+      --duracion: 300ms;
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-rows var(--duracion) ease-in-out,
+        opacity 250ms ease-in-out,
+        content-visibility var(--duracion) allow-discrete;
+    }
+
+    .portada details[open]::details-content {
+      --duracion: 350ms;
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+  }
+}
