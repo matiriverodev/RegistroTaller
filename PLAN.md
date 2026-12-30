@@ -120,6 +120,7 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 - [x] Fase 1. Cerrar la respuesta anterior al abrir otra pregunta y permitir cerrar la última. ([PR #39](https://github.com/matiriverodev/RegistroTaller/pull/39))
 - [x] Fase 1. Suavizar la apertura, el cierre y el desplazamiento de las preguntas, respetando la preferencia de movimiento reducido. ([PR #40](https://github.com/matiriverodev/RegistroTaller/pull/40))
 - [x] Fase 2. Descargar e imprimir cada versión del presupuesto en A4 desde la orden con un perfil activo. ([PR #41](https://github.com/matiriverodev/RegistroTaller/pull/41))
+- [x] Fase 2. Corregir la carga del generador del PDF en el servidor y comprobar vista y descarga con la carga de ESM mediante `require()` desactivada. ([PR #42](https://github.com/matiriverodev/RegistroTaller/pull/42))
 
 ## Notas para continuar (entorno y flujo)
 
