@@ -18,7 +18,10 @@ function Estado({ valor }: { valor: EstadoOrden }) {
 
 function OrdenEjemplo() {
   return (
-    <figure className="mx-auto w-full max-w-xl overflow-hidden rounded-xl border bg-card">
+    <figure
+      aria-label="Orden de ejemplo"
+      className="mx-auto w-full max-w-xl overflow-hidden rounded-xl border bg-card"
+    >
       <div className="portada-placa">
         <div className="flex items-center justify-between gap-2 px-4 pt-5 sm:px-6">
           <span className="font-mono text-xl font-semibold tracking-tight text-white sm:text-2xl">
@@ -28,10 +31,10 @@ function OrdenEjemplo() {
         </div>
         <Notebook />
       </div>
-      <figcaption className="flex items-baseline justify-between gap-2 px-4 pt-4 sm:px-6">
+      <div className="flex items-baseline justify-between gap-2 px-4 pt-4 sm:px-6">
         <span className="font-semibold">Notebook Lenovo</span>
         <span className="text-xs text-muted-foreground">Ejemplo ficticio</span>
-      </figcaption>
+      </div>
       <ol
         className="relative mx-1 my-5 grid grid-cols-5 text-center text-[.66rem] sm:mx-3 sm:text-xs"
         aria-label="Progreso de la orden"
@@ -120,15 +123,21 @@ function Funcion({
 
 function Acceso() {
   return (
-    <Button asChild size="lg" className="h-11 px-6">
-      <Link href="/login">Iniciar sesión</Link>
+    <Button
+      asChild
+      size="lg"
+      className="h-11 px-6 hover:bg-primary hover:underline"
+    >
+      <Link href="/login" prefetch={false}>
+        Iniciar sesión
+      </Link>
     </Button>
   );
 }
 
 export function Portada() {
   return (
-    <>
+    <div className="portada">
       <section className="grid items-center gap-10 pt-6 pb-14 sm:py-16 lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:py-20">
         <div>
           <h1 className="text-[clamp(2.25rem,9.8vw,4.25rem)] leading-[1.04] font-semibold tracking-[-0.05em] text-balance lg:text-[clamp(3rem,5.8vw,4.25rem)]">
@@ -150,9 +159,14 @@ export function Portada() {
       </section>
       <section
         id="funcionalidades"
+        tabIndex={-1}
+        aria-labelledby="titulo-funcionalidades"
         className="scroll-mt-14 border-t pt-12 sm:pt-16"
       >
-        <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+        <h2
+          id="titulo-funcionalidades"
+          className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
+        >
           Una orden para todo el trabajo del taller
         </h2>
         <ol className="my-10 grid gap-6 sm:grid-cols-2 lg:my-14 lg:grid-cols-4">
@@ -248,10 +262,14 @@ export function Portada() {
       </section>
       <footer className="flex justify-between pt-6 text-sm text-muted-foreground">
         <span>RegistroTaller</span>
-        <Link href="/login" className="hover:underline focus-visible:ring-2">
+        <Link
+          href="/login"
+          prefetch={false}
+          className="hover:underline focus-visible:ring-2"
+        >
           Acceso del personal
         </Link>
       </footer>
-    </>
+    </div>
   );
 }

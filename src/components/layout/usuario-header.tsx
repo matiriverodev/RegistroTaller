@@ -11,7 +11,9 @@ export function UsuarioHeader({ usuario }: { usuario: UsuarioActual | null }) {
   if (!usuario) {
     return (
       <Button variant="outline" size="sm" asChild>
-        <Link href="/login">Iniciar sesión</Link>
+        <Link href="/login" prefetch={false}>
+          Iniciar sesión
+        </Link>
       </Button>
     );
   }

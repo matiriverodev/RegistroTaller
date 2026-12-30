@@ -16,3 +16,12 @@
     transform: scaleX(0);
   }
 }
+
+.portada a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.portada a {
+  scroll-margin-top: 5rem;
+}

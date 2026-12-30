@@ -373,6 +373,8 @@ test("Visor de fotos, originales, reintentos y gestos táctiles", async ({
   await tocar("touchMove", 80, 310);
   await tocar("touchEnd");
   await expect(dialogo.getByRole("button", { name: "Reducir" })).toBeEnabled();
+  // Separar el gesto CDP de dos dedos del toque de Playwright.
+  await movil.waitForTimeout(400);
   await dialogo.getByRole("button", { name: "Restablecer zoom" }).tap();
   await expect(dialogo.getByRole("button", { name: "Reducir" })).toBeDisabled();
   // Separar el siguiente gesto del intervalo de doble toque.
@@ -395,6 +397,13 @@ test("Visor de fotos, originales, reintentos y gestos táctiles", async ({
   await expect(
     visor.getByText(/Vista previa no disponible/).first(),
   ).toBeVisible();
+  // Supabase firma con precisión de segundos. El 403 simulado no envejece
+  // el enlace y una renovación inmediata puede devolver la misma URL.
+  const segundo = await page.evaluate(() => Math.floor(Date.now() / 1000));
+  await page.waitForFunction(
+    (anterior) => Math.floor(Date.now() / 1000) > anterior,
+    segundo,
+  );
   await page.unroute(caducada);
   await boton("Reintentar").click();
   await expect(imagen).toHaveJSProperty("naturalWidth", 1280);
@@ -441,6 +450,19 @@ test("Portada pública, acceso al tablero y cierre de sesión", async ({
   }
   await ingresar(page, "recepcion");
   await expect(tablero).toBeVisible();
+  await expect(page).toHaveTitle("Órdenes | RegistroTaller");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    /noindex/,
+  );
+  await expect(page.locator('meta[property="og:image"]')).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Abrir menú" }).click();
+  await expect(
+    page.getByRole("dialog").getByRole("link", { name: "Órdenes" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/login");
   await expect(page).toHaveURL("/");
   await page.goto("/?q=ejemplo&estado=recibida&pagina=2");
@@ -499,4 +521,90 @@ test("La portada móvil conserva la orden y respeta el movimiento reducido", asy
   );
   await page.getByRole("link", { name: "Acceso del personal" }).click();
   await expect(page).toHaveURL("/login");
+});
+
+test("Metadatos, teclado y aislamiento de la portada", async ({
+  page,
+  request,
+}) => {
+  const consultas: string[] = [];
+  page.on("request", (r) => {
+    const { pathname } = new URL(r.url());
+    if (/^\/(rest|storage)\/v1\/|^\/(ordenes|equipos)\//.test(pathname))
+      consultas.push(pathname);
+  });
+  await page.goto("/");
+  await expect(page).toHaveTitle(
+    "Gestión de reparaciones para talleres | RegistroTaller",
+  );
+  await expect(page.locator("h1")).toHaveCount(1);
+  const base = new URL("/", page.url());
+  const canonical = await page
+    .locator('link[rel="canonical"]')
+    .getAttribute("href");
+  const compartida = await page
+    .locator('meta[property="og:url"]')
+    .getAttribute("content");
+  expect(new URL(canonical ?? "").href).toBe(base.href);
+  expect(new URL(compartida ?? "").href).toBe(base.href);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    new URL("/registro-taller.png", base).href,
+  );
+  const imagen = await request.get("/registro-taller.png");
+  expect(imagen.headers()["content-type"]).toContain("image/png");
+  const png = await imagen.body();
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+
+  for (const nombre of [
+    "RegistroTaller",
+    "Funcionalidades",
+    "Cambiar tema claro/oscuro",
+    "Iniciar sesión",
+  ]) {
+    await page.keyboard.press("Tab");
+    const foco = page.locator(":focus-visible");
+    await expect(foco).toHaveAccessibleName(nombre);
+    await expect(foco).toHaveCSS("outline-style", "solid");
+  }
+  await page.keyboard.press("Tab");
+  await expect(page.locator("main a").first()).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Ver funcionalidades" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#funcionalidades")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "Iniciar sesión" }).last(),
+  ).toBeFocused();
+  expect(consultas).toEqual([]);
+
+  // La sesión del personal se crea en el navegador. request sigue siendo anónimo.
+  await ingresar(page, "recepcion");
+  const orden = await crearOrden(page);
+  const id = orden.split("/").pop();
+  const cliente = sql(
+    `select c.nombre from clientes c join ordenes o on o.cliente_id=c.id where o.id='${id}'`,
+  );
+  expect(cliente).toMatch(/^Cliente /);
+  await page.goto("/");
+  await expect(page.getByText(cliente, { exact: true }).first()).toBeVisible();
+  for (const rsc of [false, true]) {
+    const respuesta = await request.get("/", {
+      headers: rsc ? { RSC: "1" } : { "User-Agent": "facebookexternalhit/1.1" },
+    });
+    expect(respuesta.status()).toBe(200);
+    expect(respuesta.headers()["content-type"]).toContain(
+      rsc ? "text/x-component" : "text/html",
+    );
+    const contenido = await respuesta.text();
+    expect(contenido).toContain("Cada reparación, bajo control.");
+    expect(contenido).not.toContain(cliente);
+    expect(contenido).not.toContain(id);
+    expect(contenido).not.toContain("/storage/v1/object/sign/");
+    if (!rsc)
+      expect(contenido.split("</head>")[0]).toContain('property="og:image"');
+  }
 });

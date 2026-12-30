@@ -319,6 +319,18 @@ En pantallas chicas, mostrar cada explicación antes de su ejemplo. El
 enlace del encabezado a las funcionalidades aparece desde 640 px. El
 enlace junto al botón de acceso permanece disponible en todos los anchos.
 
+**Accesibilidad y vista previa (7.3).** Mantener un único H1. Al activar
+«Ver funcionalidades», el foco pasa a la sección para continuar desde allí
+con Tab. El indicador de foco debe distinguirse en los dos temas y quedar
+fuera del encabezado fijo. En los accesos principales, subrayar el texto al
+pasar el cursor y conservar el fondo opaco para mantener el contraste.
+
+La tarjeta de Open Graph (`public/registro-taller.png`, 1200 × 630) combina
+la marca, el título y el plano de la notebook con la orden ficticia. Revisar
+la imagen si cambia la identidad de la portada. Mantener los datos del
+taller fuera de las vistas previas. La URL canónica y la imagen se resuelven
+con `NEXT_PUBLIC_APP_URL`.
+
 ### 5.1 Login (`src/app/login/`)
 
 ```
