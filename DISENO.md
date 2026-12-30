@@ -322,7 +322,9 @@ enlace junto al botón de acceso permanece disponible en todos los anchos.
 **Preguntas frecuentes.** Entre las funcionalidades y el cierre, ubicar el
 H2 sobre las preguntas y, desde 1024 px, a la izquierda. Cada fila usa
 `details` y `summary` con foco visible y una flecha verde que gira al abrir.
-Las respuestas empiezan cerradas y se pueden consultar varias a la vez.
+Las respuestas empiezan cerradas. Los elementos `details` comparten el mismo
+`name` para que abrir una pregunta cierre la anterior. Volver a activar la
+pregunta abierta deja todas cerradas.
 
 **Accesibilidad y vista previa (7.3).** Mantener un único H1. Al activar
 «Ver funcionalidades», el foco pasa a la sección para continuar desde allí
