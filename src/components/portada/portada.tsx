@@ -288,7 +288,11 @@ export function Portada() {
         </h2>
         <div className="divide-y divide-foreground/15">
           {preguntas.map(([pregunta, respuesta]) => (
-            <details key={pregunta} className="group">
+            <details
+              key={pregunta}
+              name="preguntas-frecuentes"
+              className="group"
+            >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-semibold hover:underline sm:text-lg [&::-webkit-details-marker]:hidden">
                 {pregunta}
                 <ChevronDownIcon

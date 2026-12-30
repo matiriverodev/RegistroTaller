@@ -495,7 +495,7 @@ test("Un perfil desactivado pierde el acceso sin bucles de redirección", async 
   await expect(page).toHaveURL("/login");
 });
 
-test("Las respuestas se abren y cierran de forma independiente", async ({
+test("Abrir otra pregunta cierra la anterior y permite cerrar la última", async ({
   browser,
 }) => {
   const page = await browser.newPage({
@@ -509,14 +509,15 @@ test("Las respuestas se abren y cierran de forma independiente", async ({
   await expect(preguntas).toHaveCount(6);
   await expect(seccion.locator("details[open]")).toHaveCount(0);
   await preguntas.first().click();
-  await preguntas.nth(1).tap();
   await expect(respuestas.first()).toBeVisible();
-  await expect(respuestas.nth(1)).toBeVisible();
-  await preguntas.first().click();
+  await preguntas.nth(1).tap();
   await expect(respuestas.first()).toBeHidden();
   await expect(respuestas.nth(1)).toBeVisible();
-  await preguntas.nth(1).tap();
+  await preguntas.first().click();
   await expect(respuestas.nth(1)).toBeHidden();
+  await expect(respuestas.first()).toBeVisible();
+  await preguntas.first().tap();
+  await expect(seccion.locator("details[open]")).toHaveCount(0);
   await page.close();
 });
 
@@ -612,9 +613,10 @@ test("Metadatos, teclado y aislamiento de la portada", async ({
     await expect(pregunta).toHaveCSS("outline-style", "solid");
     await page.keyboard.press("Enter");
     await expect(fila.locator("p")).toBeVisible();
-    await page.keyboard.press("Space");
-    await expect(fila.locator("p")).toBeHidden();
+    await expect(filas.locator("p:visible")).toHaveCount(1);
   }
+  await page.keyboard.press("Space");
+  await expect(filas.locator("p:visible")).toHaveCount(0);
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("main").getByRole("link", { name: "Iniciar sesión" }).last(),
