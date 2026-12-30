@@ -422,6 +422,8 @@ test("Portada pública, acceso al tablero y cierre de sesión", async ({
   const tablero = page.getByRole("heading", { name: "Órdenes", exact: true });
   await page.goto("/?q=privado&estado=recibida&pagina=2");
   await expect(portada).toBeVisible();
+  const preguntas = page.getByRole("region", { name: "Preguntas frecuentes" });
+  await expect(preguntas).toBeVisible();
   await expect(page.getByRole("link", { name: "Órdenes" })).toHaveCount(0);
   await expect(page.getByLabel("Buscar órdenes")).toHaveCount(0);
   await page.getByRole("link", { name: "Ver funcionalidades" }).click();
@@ -450,6 +452,7 @@ test("Portada pública, acceso al tablero y cierre de sesión", async ({
   }
   await ingresar(page, "recepcion");
   await expect(tablero).toBeVisible();
+  await expect(preguntas).toHaveCount(0);
   await expect(page).toHaveTitle("Órdenes | RegistroTaller");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
     "content",
@@ -490,6 +493,31 @@ test("Un perfil desactivado pierde el acceso sin bucles de redirección", async 
   await expect(page.getByLabel("Buscar órdenes")).toHaveCount(0);
   await page.goto("/cuenta");
   await expect(page).toHaveURL("/login");
+});
+
+test("Las respuestas se abren y cierran de forma independiente", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({
+    hasTouch: true,
+    viewport: { width: 390, height: 844 },
+  });
+  await page.goto("/");
+  const seccion = page.getByRole("region", { name: "Preguntas frecuentes" });
+  const preguntas = seccion.locator("summary");
+  const respuestas = seccion.locator("details p");
+  await expect(preguntas).toHaveCount(6);
+  await expect(seccion.locator("details[open]")).toHaveCount(0);
+  await preguntas.first().click();
+  await preguntas.nth(1).tap();
+  await expect(respuestas.first()).toBeVisible();
+  await expect(respuestas.nth(1)).toBeVisible();
+  await preguntas.first().click();
+  await expect(respuestas.first()).toBeHidden();
+  await expect(respuestas.nth(1)).toBeVisible();
+  await preguntas.nth(1).tap();
+  await expect(respuestas.nth(1)).toBeHidden();
+  await page.close();
 });
 
 test("La portada móvil conserva la orden y respeta el movimiento reducido", async ({
@@ -575,6 +603,18 @@ test("Metadatos, teclado y aislamiento de la portada", async ({
   ).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("#funcionalidades")).toBeFocused();
+  const filas = page.locator('section[aria-labelledby="preguntas"] details');
+  await expect(filas).toHaveCount(6);
+  for (const fila of await filas.all()) {
+    await page.keyboard.press("Tab");
+    const pregunta = fila.locator("summary");
+    await expect(pregunta).toBeFocused();
+    await expect(pregunta).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Enter");
+    await expect(fila.locator("p")).toBeVisible();
+    await page.keyboard.press("Space");
+    await expect(fila.locator("p")).toBeHidden();
+  }
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("main").getByRole("link", { name: "Iniciar sesión" }).last(),

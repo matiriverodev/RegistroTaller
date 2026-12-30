@@ -114,6 +114,10 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 
 - [x] **14. Deploy:** Vercel + proyecto Supabase, variables de entorno, datos de prueba, README actualizado. ([PR #27](https://github.com/matiriverodev/RegistroTaller/pull/27))
 
+### Escalado
+
+- [x] Fase 1. Incorporar seis preguntas frecuentes a la portada pública y verificar el acceso por teclado, clic y toque, y la separación del tablero privado. ([PR #38](https://github.com/matiriverodev/RegistroTaller/pull/38))
+
 ## Notas para continuar (entorno y flujo)
 
 **Dónde está el estado:** esta lista de tareas (`[ ]`/`[~]`/`[x]` + link al PR) es la fuente de verdad. Cada tarea se hace en rama `devin/<nombre>`, PR chico a `main`, y el usuario mergea.
