@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CheckIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,33 @@ import {
 } from "@/config/estados";
 import { Notebook } from "./notebook";
 import "./portada.css";
+
+const preguntas = [
+  [
+    "¿Qué datos guarda una orden de reparación?",
+    "En la misma orden podés consultar los datos del cliente y del equipo, la falla que informó, las fotos, el diagnóstico, las versiones del presupuesto, las pruebas y el historial de estados.",
+  ],
+  [
+    "¿Quién puede ingresar al sistema?",
+    "Solo el personal del taller con una cuenta y un perfil activo. Los clientes no tienen acceso a las órdenes.",
+  ],
+  [
+    "¿Cómo consigo una cuenta?",
+    "Pedile una invitación a quien administra el taller. Vas a recibir un correo con un enlace para crear tu contraseña.",
+  ],
+  [
+    "¿Qué puede hacer cada rol?",
+    "Recepción registra ingresos, respuestas de clientes a los presupuestos y entregas. Los técnicos cargan diagnósticos, presupuestos y pruebas. Administración también puede hacer todas esas tareas y gestionar los accesos.",
+  ],
+  [
+    "¿Desde qué dispositivos puedo trabajar?",
+    "Podés abrir RegistroTaller en el navegador de tu computadora, tablet o celular con conexión a internet.",
+  ],
+  [
+    "¿Qué comprobantes puedo imprimir?",
+    "Desde la orden podés imprimir el comprobante de ingreso y el de entrega. Si el cliente retira el equipo sin reparar, el comprobante indica la devolución.",
+  ],
+];
 
 function Estado({ valor }: { valor: EstadoOrden }) {
   return <Badge variant={varianteEstado(valor)}>{etiquetaEstado(valor)}</Badge>;
@@ -247,6 +274,33 @@ export function Portada() {
               </div>
             </dl>
           </Funcion>
+        </div>
+      </section>
+      <section
+        aria-labelledby="preguntas"
+        className="grid gap-6 border-t py-12 sm:py-16 lg:grid-cols-[1fr_2fr] lg:gap-16"
+      >
+        <h2
+          id="preguntas"
+          className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
+        >
+          Preguntas frecuentes
+        </h2>
+        <div className="divide-y divide-foreground/15">
+          {preguntas.map(([pregunta, respuesta]) => (
+            <details key={pregunta} className="group">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-semibold hover:underline sm:text-lg [&::-webkit-details-marker]:hidden">
+                {pregunta}
+                <ChevronDownIcon
+                  aria-hidden="true"
+                  className="size-5 shrink-0 text-primary group-open:rotate-180"
+                />
+              </summary>
+              <p className="max-w-prose pb-5 leading-relaxed text-pretty text-muted-foreground">
+                {respuesta}
+              </p>
+            </details>
+          ))}
         </div>
       </section>
       <section className="flex flex-wrap items-center justify-between gap-6 border-y py-12 sm:py-16">
