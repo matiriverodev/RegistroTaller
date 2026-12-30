@@ -300,9 +300,11 @@ export function Portada() {
                   className="size-5 shrink-0 text-primary group-open:rotate-180"
                 />
               </summary>
-              <p className="max-w-prose pb-5 leading-relaxed text-pretty text-muted-foreground">
-                {respuesta}
-              </p>
+              <div className="overflow-hidden">
+                <p className="max-w-prose pb-5 leading-relaxed text-pretty text-muted-foreground">
+                  {respuesta}
+                </p>
+              </div>
             </details>
           ))}
         </div>

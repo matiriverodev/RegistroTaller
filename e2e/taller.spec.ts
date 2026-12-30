@@ -521,6 +521,42 @@ test("Abrir otra pregunta cierra la anterior y permite cerrar la última", async
   await page.close();
 });
 
+test("Las preguntas desplazan las filas gradualmente y respetan el movimiento reducido", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const seccion = page.getByRole("region", { name: "Preguntas frecuentes" });
+  await seccion.scrollIntoViewIfNeeded();
+  const medir = () =>
+    seccion.evaluate(async (elemento) => {
+      const [primera, segunda] = elemento.querySelectorAll("summary");
+      const posicion = () =>
+        segunda.getBoundingClientRect().top + window.scrollY;
+      const inicio = posicion();
+      primera.click();
+      const posiciones = new Set([posicion()]);
+      // Medir la fila real, incluidas las transiciones de ::details-content.
+      const hasta = performance.now() + 450;
+      while (performance.now() < hasta) {
+        await new Promise(requestAnimationFrame);
+        posiciones.add(posicion());
+      }
+      return { inicio, fin: posicion(), distintas: posiciones.size };
+    });
+  const apertura = await medir();
+  expect(apertura.fin).toBeGreaterThan(apertura.inicio);
+  expect(apertura.distintas).toBeGreaterThan(2);
+  const cierre = await medir();
+  expect(cierre.fin).toBe(apertura.inicio);
+  expect(cierre.distintas).toBeGreaterThan(2);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const inmediata = await medir();
+  expect(inmediata.fin).toBeGreaterThan(inmediata.inicio);
+  expect(inmediata.distintas).toBe(1);
+});
+
 test("La portada móvil conserva la orden y respeta el movimiento reducido", async ({
   page,
 }) => {

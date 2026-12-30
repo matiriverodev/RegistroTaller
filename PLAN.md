@@ -118,6 +118,7 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 
 - [x] Fase 1. Incorporar seis preguntas frecuentes a la portada pública y verificar el acceso por teclado, clic y toque, y la separación del tablero privado. ([PR #38](https://github.com/matiriverodev/RegistroTaller/pull/38))
 - [x] Fase 1. Cerrar la respuesta anterior al abrir otra pregunta y permitir cerrar la última. ([PR #39](https://github.com/matiriverodev/RegistroTaller/pull/39))
+- [x] Fase 1. Suavizar la apertura, el cierre y el desplazamiento de las preguntas, respetando la preferencia de movimiento reducido. ([PR #40](https://github.com/matiriverodev/RegistroTaller/pull/40))
 
 ## Notas para continuar (entorno y flujo)
 
