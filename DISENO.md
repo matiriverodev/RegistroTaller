@@ -224,7 +224,7 @@ recibe `estadoActual` y `historial` como props).
 - **No confundir con el selector de cambio de estado**
   (`acciones-estado.tsx`), que sigue existiendo aparte.
 
-### 4.3 Tabla de órdenes → tablero (`src/app/(app)/page.tsx`)
+### 4.3 Tabla de órdenes → tablero (`src/components/orden/listado-ordenes.tsx`)
 
 La tabla se mantiene (es el formato correcto para datos densos), con
 cambios:
@@ -286,6 +286,27 @@ text-neutral-900` aunque el tema sea oscuro — es un documento para
 
 ## 5. Pantallas
 
+### 5.0 Portada pública (`/`)
+
+**Base de navegación (7.1).** Sin perfil activo, mostrar la marca, el
+selector de tema y el acceso a `/login`. El título «Cada reparación, bajo
+control.» presenta el beneficio. Explicar en pocas líneas qué comparten
+recepción y técnicos. El acceso debe quedar visible en el primer vistazo.
+Con perfil activo, la misma URL abre directamente el listado de §5.2.
+Reservar el menú de órdenes para el personal, también en celular.
+
+**Composición prevista (7.2).** Usar la orden de ejemplo OT—000128 como
+protagonista frente al título. En celular, ubicarla debajo de las acciones.
+Reutilizar Geist, Geist Mono, verde placa y las etiquetas de estado del
+producto. Identificar el ejemplo como ficticio. Evitar controles simulados
+que parezcan operativos. El enlace «Ver funcionalidades» lleva al recorrido
+por ingreso, diagnóstico, reparación y entrega.
+
+Alternar ejemplos y texto para mostrar la búsqueda y el historial, las
+evidencias de la reparación y el trabajo por roles. Cerrar con el acceso del
+personal. Conservar la jerarquía en ambos temas. El progreso animado de la
+orden debe tener una versión estática con movimiento reducido.
+
 ### 5.1 Login (`src/app/login/`)
 
 ```
@@ -310,7 +331,7 @@ text-neutral-900` aunque el tema sea oscuro — es un documento para
 - Copy actual ya cumple ("Iniciá con el email y la contraseña que te
   asignó el taller."): voz activa, específica. Mantener.
 
-### 5.2 Órdenes — home (`src/app/(app)/page.tsx`)
+### 5.2 Órdenes — inicio del personal (`src/components/orden/listado-ordenes.tsx`)
 
 ```
 Órdenes                                    [+ Nueva orden]
@@ -462,7 +483,7 @@ solo. Orden estricto: cada fase asume las anteriores.
 - **Hecho cuando**: login y navegación se ven como parte del sistema;
   toggle de tema sigue funcionando sin flash.
 
-### Fase 3 — Listado (`src/app/(app)/page.tsx`) — en PR
+### Fase 3 — Listado (`src/components/orden/listado-ordenes.tsx`) — en PR
 
 > Estado: implementada en [PR #22](https://github.com/matiriverodev/RegistroTaller/pull/22).
 

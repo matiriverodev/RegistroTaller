@@ -403,3 +403,60 @@ test("Visor de fotos, originales, reintentos y gestos táctiles", async ({
   await boton("Abrir foto 1 de 3").click();
   await descargar(page, "01.png", png);
 });
+
+test("Portada pública, acceso al tablero y cierre de sesión", async ({
+  page,
+}) => {
+  const portada = page.getByRole("heading", {
+    name: "Cada reparación, bajo control.",
+  });
+  const tablero = page.getByRole("heading", { name: "Órdenes", exact: true });
+  await page.goto("/?q=privado&estado=recibida&pagina=2");
+  await expect(portada).toBeVisible();
+  await expect(page.getByRole("link", { name: "Órdenes" })).toHaveCount(0);
+  await expect(page.getByLabel("Buscar órdenes")).toHaveCount(0);
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Iniciar sesión" })
+    .click();
+  await expect(page).toHaveURL("/login");
+  await expect(page.locator("#email")).toBeVisible();
+  for (const ruta of [
+    "/personal",
+    "/cuenta",
+    "/ordenes/nueva",
+    "/ordenes/" + randomUUID(),
+  ]) {
+    await page.goto(ruta);
+    await expect(page).toHaveURL("/login");
+  }
+  await ingresar(page, "recepcion");
+  await expect(tablero).toBeVisible();
+  await page.goto("/login");
+  await expect(page).toHaveURL("/");
+  await page.goto("/?q=ejemplo&estado=recibida&pagina=2");
+  await expect(page.getByLabel("Buscar órdenes")).toHaveValue("ejemplo");
+  await expect(page.locator('select[name="estado"]')).toHaveValue("recibida");
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page).toHaveURL("/login");
+  await page.getByRole("link", { name: "RegistroTaller" }).click();
+  await expect(portada).toBeVisible();
+  await expect(tablero).toHaveCount(0);
+});
+
+test("Un perfil desactivado pierde el acceso sin bucles de redirección", async ({
+  page,
+}) => {
+  const email = await ingresar(page, "tecnico");
+  await expect(page.getByLabel("Buscar órdenes")).toBeVisible();
+  sql(
+    `update perfiles set activo=false where id=(select id from auth.users where email='${email}')`,
+  );
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Cada reparación, bajo control." }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Buscar órdenes")).toHaveCount(0);
+  await page.goto("/cuenta");
+  await expect(page).toHaveURL("/login");
+});

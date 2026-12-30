@@ -47,7 +47,7 @@ function describirEquipo(orden: OrdenConRelaciones): string {
   return `${equipo.tipo}${detalle ? ` ${detalle}` : ""}`;
 }
 
-export default async function OrdenesPage({ searchParams }: PageProps<"/">) {
+export async function ListadoOrdenes({ searchParams }: PageProps<"/">) {
   const usuario = await requireUsuario();
   const params = await searchParams;
   const q = (typeof params.q === "string" ? params.q : "").trim();

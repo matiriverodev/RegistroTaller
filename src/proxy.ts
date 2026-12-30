@@ -4,10 +4,11 @@ import { updateSession } from "@/lib/supabase/proxy";
 
 const RUTA_LOGIN = "/login";
 
-// Rutas accesibles sin sesión: el login y el flujo de confirmación de emails
+// Rutas accesibles sin sesión: la portada, el login y el flujo de confirmación de emails
 // (invitaciones y recuperación de contraseña), que crea la sesión recién ahí.
 function esRutaPublica(pathname: string) {
   return (
+    pathname === "/" ||
     pathname === RUTA_LOGIN ||
     pathname.startsWith(`${RUTA_LOGIN}/`) ||
     pathname.startsWith("/auth/")
