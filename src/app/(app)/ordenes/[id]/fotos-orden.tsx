@@ -1,12 +1,17 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { ImagePlusIcon, Trash2Icon } from "lucide-react";
+import dynamic from "next/dynamic";
+import { ExpandIcon, ImagePlusIcon, Trash2Icon } from "lucide-react";
 import { eliminarFoto, registrarFoto } from "@/lib/actions/fotos";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 
-export type FotoOrden = { id: string; url: string };
+const VisorFotos = dynamic(() => import("./visor-fotos"), {
+  loading: () => <p role="status">Abriendo visor…</p>,
+});
+
+export type FotoOrden = { id: string; url: string; ruta: string };
 const extensiones = new Map([
   ["image/jpeg", "jpg"],
   ["image/png", "png"],
@@ -28,14 +33,9 @@ function VistaPrevia({ url }: { url: string }) {
   const [fallo, setFallo] = useState(false);
   if (!url || fallo)
     return (
-      <div className="grid aspect-square place-content-center rounded-lg border p-3 text-center text-xs text-muted-foreground">
-        Vista previa no disponible.
-        {url && (
-          <a className="underline" href={url} target="_blank" rel="noreferrer">
-            Abrir archivo
-          </a>
-        )}
-      </div>
+      <span className="grid aspect-square place-content-center rounded-lg border px-3 pb-8 text-center text-xs text-muted-foreground">
+        Ver foto o descargar original
+      </span>
     );
   return (
     // eslint-disable-next-line @next/next/no-img-element
@@ -50,13 +50,17 @@ function VistaPrevia({ url }: { url: string }) {
 
 export function FotosOrden({
   ordenId,
+  numero,
   fotos,
   editable,
 }: {
   ordenId: string;
+  numero: number;
   fotos: FotoOrden[];
   editable: boolean;
 }) {
+  const [seleccion, seleccionar] = useState<string | null>(null);
+  const indice = fotos.findIndex((foto) => foto.id === seleccion);
   const [pendiente, iniciar] = useTransition();
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
@@ -127,9 +131,21 @@ export function FotosOrden({
         </p>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {fotos.map((foto) => (
+          {fotos.map((foto, i) => (
             <figure key={foto.id} className="relative">
-              <VistaPrevia key={foto.url} url={foto.url} />
+              <button
+                type="button"
+                aria-label={`Abrir foto ${i + 1} de ${fotos.length}`}
+                aria-haspopup="dialog"
+                className="relative block w-full cursor-zoom-in rounded-lg focus-visible:ring-3 focus-visible:ring-ring"
+                onClick={() => seleccionar(foto.id)}
+              >
+                <VistaPrevia key={foto.url} url={foto.url} />
+                <ExpandIcon
+                  aria-hidden
+                  className="absolute right-2 bottom-2 size-7 rounded-md bg-black/60 p-1 text-white"
+                />
+              </button>
               {editable && (
                 <Button
                   type="button"
@@ -146,6 +162,15 @@ export function FotosOrden({
             </figure>
           ))}
         </div>
+      )}
+      {indice >= 0 && (
+        <VisorFotos
+          numero={numero}
+          fotos={fotos}
+          indice={indice}
+          cambiar={(i) => seleccionar(fotos[i].id)}
+          cerrar={() => seleccionar(null)}
+        />
       )}
       {editable && (
         <form
