@@ -373,6 +373,8 @@ test("Visor de fotos, originales, reintentos y gestos táctiles", async ({
   await tocar("touchMove", 80, 310);
   await tocar("touchEnd");
   await expect(dialogo.getByRole("button", { name: "Reducir" })).toBeEnabled();
+  // Separar el gesto CDP de dos dedos del toque de Playwright.
+  await movil.waitForTimeout(400);
   await dialogo.getByRole("button", { name: "Restablecer zoom" }).tap();
   await expect(dialogo.getByRole("button", { name: "Reducir" })).toBeDisabled();
   // Separar el siguiente gesto del intervalo de doble toque.
@@ -395,6 +397,13 @@ test("Visor de fotos, originales, reintentos y gestos táctiles", async ({
   await expect(
     visor.getByText(/Vista previa no disponible/).first(),
   ).toBeVisible();
+  // Supabase firma con precisión de segundos. El 403 simulado no envejece
+  // el enlace y una renovación inmediata puede devolver la misma URL.
+  const segundo = await page.evaluate(() => Math.floor(Date.now() / 1000));
+  await page.waitForFunction(
+    (anterior) => Math.floor(Date.now() / 1000) > anterior,
+    segundo,
+  );
   await page.unroute(caducada);
   await boton("Reintentar").click();
   await expect(imagen).toHaveJSProperty("naturalWidth", 1280);
@@ -402,4 +411,247 @@ test("Visor de fotos, originales, reintentos y gestos táctiles", async ({
   await expect(visor).toHaveCount(0);
   await boton("Abrir foto 1 de 3").click();
   await descargar(page, "01.png", png);
+});
+
+test("Portada pública, acceso al tablero y cierre de sesión", async ({
+  page,
+}) => {
+  const portada = page.getByRole("heading", {
+    name: "Cada reparación, bajo control.",
+  });
+  const tablero = page.getByRole("heading", { name: "Órdenes", exact: true });
+  await page.goto("/?q=privado&estado=recibida&pagina=2");
+  await expect(portada).toBeVisible();
+  await expect(page.getByRole("link", { name: "Órdenes" })).toHaveCount(0);
+  await expect(page.getByLabel("Buscar órdenes")).toHaveCount(0);
+  await page.getByRole("link", { name: "Ver funcionalidades" }).click();
+  await expect(page).toHaveURL(/#funcionalidades$/);
+  await expect(
+    page.getByRole("heading", {
+      name: "Una orden para todo el trabajo del taller",
+    }),
+  ).toBeInViewport();
+  const accesos = page
+    .getByRole("main")
+    .getByRole("link", { name: "Iniciar sesión" });
+  await expect(accesos).toHaveCount(2);
+  await expect(accesos.last()).toHaveAttribute("href", "/login");
+  await accesos.first().click();
+  await expect(page).toHaveURL("/login");
+  await expect(page.locator("#email")).toBeVisible();
+  for (const ruta of [
+    "/personal",
+    "/cuenta",
+    "/ordenes/nueva",
+    "/ordenes/" + randomUUID(),
+  ]) {
+    await page.goto(ruta);
+    await expect(page).toHaveURL("/login");
+  }
+  await ingresar(page, "recepcion");
+  await expect(tablero).toBeVisible();
+  await expect(page).toHaveTitle("Órdenes | RegistroTaller");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    /noindex/,
+  );
+  await expect(page.locator('meta[property="og:image"]')).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Abrir menú" }).click();
+  await expect(
+    page.getByRole("dialog").getByRole("link", { name: "Órdenes" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/login");
+  await expect(page).toHaveURL("/");
+  await page.goto("/?q=ejemplo&estado=recibida&pagina=2");
+  await expect(page.getByLabel("Buscar órdenes")).toHaveValue("ejemplo");
+  await expect(page.locator('select[name="estado"]')).toHaveValue("recibida");
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page).toHaveURL("/login");
+  await page.getByRole("link", { name: "RegistroTaller" }).click();
+  await expect(portada).toBeVisible();
+  await expect(tablero).toHaveCount(0);
+});
+
+test("Un perfil desactivado pierde el acceso sin bucles de redirección", async ({
+  page,
+}) => {
+  const email = await ingresar(page, "tecnico");
+  await expect(page.getByLabel("Buscar órdenes")).toBeVisible();
+  sql(
+    `update perfiles set activo=false where id=(select id from auth.users where email='${email}')`,
+  );
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Cada reparación, bajo control." }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Buscar órdenes")).toHaveCount(0);
+  await page.goto("/cuenta");
+  await expect(page).toHaveURL("/login");
+});
+
+test("La portada móvil conserva la orden y respeta el movimiento reducido", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto("/");
+  const ejemplo = page.locator("figure");
+  await expect(ejemplo).toContainText("OT—000128");
+  await expect(ejemplo.locator('[aria-current="step"]')).toHaveText(
+    "Reparación",
+  );
+  await expect(page.getByRole("button", { name: "Abrir menú" })).toHaveCount(0);
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(ejemplo.locator(".portada-avance").first()).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+  await page.getByRole("button", { name: "Cambiar tema claro/oscuro" }).click();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(ejemplo.locator(".portada-avance").first()).toHaveCSS(
+    "animation-name",
+    "portada-avanzar",
+  );
+  await page.getByRole("link", { name: "Acceso del personal" }).click();
+  await expect(page).toHaveURL("/login");
+});
+
+test("Metadatos, teclado y aislamiento de la portada", async ({
+  page,
+  request,
+}) => {
+  const consultas: string[] = [];
+  page.on("request", (r) => {
+    const { pathname } = new URL(r.url());
+    if (/^\/(rest|storage)\/v1\/|^\/(ordenes|equipos)\//.test(pathname))
+      consultas.push(pathname);
+  });
+  await page.goto("/");
+  await expect(page).toHaveTitle(
+    "Gestión de reparaciones para talleres | RegistroTaller",
+  );
+  await expect(page.locator("h1")).toHaveCount(1);
+  const base = new URL("/", page.url());
+  const canonical = await page
+    .locator('link[rel="canonical"]')
+    .getAttribute("href");
+  const compartida = await page
+    .locator('meta[property="og:url"]')
+    .getAttribute("content");
+  expect(new URL(canonical ?? "").href).toBe(base.href);
+  expect(new URL(compartida ?? "").href).toBe(base.href);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    new URL("/registro-taller.png", base).href,
+  );
+  const imagen = await request.get("/registro-taller.png");
+  expect(imagen.headers()["content-type"]).toContain("image/png");
+  const png = await imagen.body();
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+
+  for (const nombre of [
+    "RegistroTaller",
+    "Funcionalidades",
+    "Cambiar tema claro/oscuro",
+    "Iniciar sesión",
+  ]) {
+    await page.keyboard.press("Tab");
+    const foco = page.locator(":focus-visible");
+    await expect(foco).toHaveAccessibleName(nombre);
+    await expect(foco).toHaveCSS("outline-style", "solid");
+  }
+  await page.keyboard.press("Tab");
+  await expect(page.locator("main a").first()).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Ver funcionalidades" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#funcionalidades")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "Iniciar sesión" }).last(),
+  ).toBeFocused();
+  expect(consultas).toEqual([]);
+
+  // La sesión del personal se crea en el navegador. request sigue siendo anónimo.
+  await ingresar(page, "recepcion");
+  const orden = await crearOrden(page);
+  const id = orden.split("/").pop();
+  const cliente = sql(
+    `select c.nombre from clientes c join ordenes o on o.cliente_id=c.id where o.id='${id}'`,
+  );
+  expect(cliente).toMatch(/^Cliente /);
+  await page.goto("/");
+  await expect(page.getByText(cliente, { exact: true }).first()).toBeVisible();
+  for (const rsc of [false, true]) {
+    const respuesta = await request.get("/", {
+      headers: rsc ? { RSC: "1" } : { "User-Agent": "facebookexternalhit/1.1" },
+    });
+    expect(respuesta.status()).toBe(200);
+    expect(respuesta.headers()["content-type"]).toContain(
+      rsc ? "text/x-component" : "text/html",
+    );
+    const contenido = await respuesta.text();
+    expect(contenido).toContain("Cada reparación, bajo control.");
+    expect(contenido).not.toContain(cliente);
+    expect(contenido).not.toContain(id);
+    expect(contenido).not.toContain("/storage/v1/object/sign/");
+    if (!rsc)
+      expect(contenido.split("</head>")[0]).toContain('property="og:image"');
+  }
+});
+
+test("Paginación filtrada y vencimiento de la sesión del personal", async ({
+  page,
+}) => {
+  const lote = "Portada" + randomUUID().slice(0, 8);
+  sql(`insert into clientes (nombre,telefono)
+    select '${lote}-'||lpad(i::text,2,'0'),'Prueba-'||i from generate_series(1,26) i;
+    insert into equipos (cliente_id,tipo)
+    select id,'Notebook' from clientes where nombre like '${lote}-%';
+    insert into ordenes (cliente_id,equipo_id,falla_reportada)
+    select c.id,e.id,'Prueba de paginación' from equipos e join clientes c on e.cliente_id=c.id
+    where c.nombre like '${lote}-%' order by c.nombre;`);
+  await ingresar(page, "recepcion");
+  await page.getByLabel("Buscar órdenes").fill(lote);
+  await page.getByLabel("Filtrar por estado").selectOption("recibida");
+  await page.getByRole("button", { name: "Buscar", exact: true }).click();
+  const filas = page.locator("tbody tr");
+  await expect(filas).toHaveCount(25);
+  await page.getByRole("link", { name: "Siguiente" }).click();
+  await expect(filas).toHaveCount(1);
+  await expect(filas).toContainText(lote + "-01");
+  await expect(page.getByLabel("Buscar órdenes")).toHaveValue(lote);
+  await expect(page.getByLabel("Filtrar por estado")).toHaveValue("recibida");
+  const segunda = page.url();
+  await page.getByRole("link", { name: "Anterior" }).click();
+  await expect(filas).toHaveCount(25);
+
+  // Vencer las cookies del navegador sin cerrar la sesión desde la aplicación.
+  const sesion = (await page.context().cookies()).filter((c) =>
+    c.name.includes("-auth-token"),
+  );
+  expect(sesion.length).toBeGreaterThan(0);
+  await page.context().addCookies(
+    sesion.map((c) => ({
+      ...c,
+      expires: Math.floor(Date.now() / 1000) - 60,
+    })),
+  );
+  await page.goto(segunda);
+  await expect(
+    page.getByRole("heading", { name: "Cada reparación, bajo control." }),
+  ).toBeVisible();
+  await expect(filas).toHaveCount(0);
+  await expect(page.getByRole("main")).not.toContainText(lote);
+  await page.goto("/cuenta");
+  await expect(page).toHaveURL("/login");
 });

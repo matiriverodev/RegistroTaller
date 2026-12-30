@@ -1,0 +1,27 @@
+.portada-placa {
+  --placa: oklch(0.32 0.06 168);
+  color: oklch(0.9 0.09 165);
+  background: var(--placa);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .portada-avance {
+    transform-origin: left;
+    animation: portada-avanzar 300ms ease-out both;
+  }
+}
+
+@keyframes portada-avanzar {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.portada a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.portada a {
+  scroll-margin-top: 5rem;
+}

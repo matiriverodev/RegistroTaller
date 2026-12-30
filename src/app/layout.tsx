@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { AppHeader } from "@/components/layout/app-header";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UsuarioHeader } from "@/components/layout/usuario-header";
+import { getUsuarioActual } from "@/lib/auth";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -17,8 +18,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-// Toda la app requiere sesión y muestra datos por usuario:
-// no aplica la validación de navegación instantánea.
+// La portada y la navegación dependen de la sesión de cada petición.
 export const instant = false;
 
 export const metadata: Metadata = {
@@ -45,16 +45,23 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="flex min-h-full flex-col bg-background text-foreground">
-        <AppHeader>
-          <ThemeToggle />
-          <Suspense fallback={null}>
-            <UsuarioHeader />
-          </Suspense>
-        </AppHeader>
+        <Suspense fallback={<div className="h-14" aria-hidden />}>
+          <Encabezado />
+        </Suspense>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
           {children}
         </main>
       </body>
     </html>
+  );
+}
+
+async function Encabezado() {
+  const usuario = await getUsuarioActual();
+  return (
+    <AppHeader privado={!!usuario}>
+      <ThemeToggle />
+      <UsuarioHeader usuario={usuario} />
+    </AppHeader>
   );
 }

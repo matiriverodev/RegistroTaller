@@ -4,18 +4,16 @@ import { KeyRoundIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cerrarSesion } from "@/lib/actions/auth";
-import { getUsuarioActual } from "@/lib/auth";
+import type { UsuarioActual } from "@/lib/auth";
 import { nombresRol } from "@/config/roles";
 
-// Muestra el usuario logueado (nombre, rol y cierre de sesión) o el enlace
-// para iniciar sesión. Se renderiza dentro de un <Suspense> desde el layout.
-export async function UsuarioHeader() {
-  const usuario = await getUsuarioActual();
-
+export function UsuarioHeader({ usuario }: { usuario: UsuarioActual | null }) {
   if (!usuario) {
     return (
       <Button variant="outline" size="sm" asChild>
-        <Link href="/login">Iniciar sesión</Link>
+        <Link href="/login" prefetch={false}>
+          Iniciar sesión
+        </Link>
       </Button>
     );
   }
