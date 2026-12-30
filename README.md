@@ -99,6 +99,10 @@ El CLI de Supabase se instala como dependencia de desarrollo, así que no hace f
 
 Recepción y administración pueden subir y quitar fotos mientras la orden esté abierta. El navegador carga cada imagen directamente en el bucket privado `orden-fotos` con la sesión del usuario. El máximo es 5 MiB (5.242.880 bytes) por archivo. Se admiten JPG, PNG, WebP y HEIC. Las vistas previas usan enlaces firmados durante una hora.
 
+El personal activo puede abrir las fotos de órdenes abiertas y cerradas. Tocá una miniatura para ampliar la imagen. Usá las flechas o deslizá para cambiar de foto, y los controles de zoom o dos dedos para ampliar y desplazar la vista. El visor ocupa toda la ventana y ofrece pantalla completa cuando el navegador lo permite. Para salir, usá el botón de cierre o Escape.
+
+**Descargar original** guarda la foto sin convertirla, con el número de orden y la posición en la galería, por ejemplo `OT-000125-foto-01.jpg`. Funciona también con HEIC aunque el navegador no lo muestre. Si venció el enlace, **Reintentar** solicita uno nuevo con la sesión actual.
+
 Si se pierde la conexión, reintentá sin cambiar el archivo ni recargar la página. Si el archivo se borró pero quedó la referencia, volvé a pulsar «Quitar foto» en la orden abierta. Las demás fotos siguen disponibles aunque falte una vista previa.
 
 Para investigar incidencias, ejecutá [fotos_pendientes.sql](supabase/diagnostico/fotos_pendientes.sql) con acceso de lectura a Storage y a las órdenes. La consulta identifica referencias sin archivo, rutas que corresponden a otra orden y archivos sin referencia de más de 15 minutos. Si la orden se cerró durante la carga, revisá el caso con el taller. Confirmá la ruta y la ausencia de una referencia antes de eliminar un archivo mediante la API o el panel de Storage. No borres filas directamente de `storage.objects`.
@@ -122,7 +126,7 @@ En Linux, si faltan bibliotecas del navegador, agregá `--with-deps` a la instal
 
 [El script](scripts/e2e.sh) crea un proyecto Supabase temporal, ejecuta pgTAP con y sin datos de ejemplo y compila Next.js con la URL y las claves de esa instancia. Usa correo local y elimina los contenedores y volúmenes temporales al finalizar. La compilación de prueba ocupa `.next`. Antes de usar `pnpm start` con otro entorno, volvé a compilar para ese destino.
 
-[Los casos de Chromium](e2e/taller.spec.ts) cubren la entrega con presupuesto revisado, la devolución sin reparar y la recuperación de una invitación. El servidor corre en UTC. La zona del taller se configura en [taller.ts](src/config/taller.ts) y se aplica también al imprimir.
+[Los casos de Chromium](e2e/taller.spec.ts) cubren la entrega con presupuesto revisado, la devolución sin reparar, la recuperación de una invitación y el visor de fotos en escritorio y con emulación móvil. El servidor corre en UTC. La zona del taller se configura en [taller.ts](src/config/taller.ts) y se aplica también al imprimir.
 
 ### Estructura
 

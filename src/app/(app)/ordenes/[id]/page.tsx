@@ -205,6 +205,7 @@ export default async function OrdenDetallePage({
     registrarErrorLectura("firmas de fotos", {});
   const fotosConUrl: FotoOrden[] = (fotos ?? []).map((foto, i) => ({
     id: foto.id,
+    ruta: foto.ruta,
     url: urlsFirmadas?.[i]?.signedUrl ?? "",
   }));
 
@@ -469,6 +470,7 @@ export default async function OrdenDetallePage({
               <ErrorLectura recurso="alguna de las vistas previas" />
             ) : null}
             <FotosOrden
+              numero={orden.numero}
               ordenId={orden.id}
               fotos={fotosConUrl}
               editable={esRecepcion && !cerrada}

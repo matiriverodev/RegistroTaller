@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
@@ -100,6 +101,18 @@ async function presupuestar(p: Page, version: number, precio: string) {
   await expect(p.getByText("v" + version, { exact: true })).toBeVisible();
 }
 
+async function crearOrden(r: Page) {
+  await r.goto("/ordenes/nueva");
+  await r.getByText("+ Cargar cliente nuevo").click();
+  await r.locator("#cliente_nombre").fill("Cliente " + randomUUID());
+  await r.locator("#cliente_telefono").fill("1155550000");
+  await r.locator("#equipo_tipo").fill("Notebook");
+  await r.locator("[name=falla_reportada]").fill("No enciende");
+  await r.getByText("Crear orden", { exact: true }).click();
+  await r.waitForURL(/\/ordenes\/[a-f0-9-]{36}$/);
+  return r.url();
+}
+
 for (const devolver of [false, true]) {
   test(
     devolver ? "Devolución sin reparar" : "Entrega con presupuesto revisado",
@@ -109,15 +122,7 @@ for (const devolver of [false, true]) {
       await ingresar(t, "tecnico");
       await t.goto("/personal");
       await expect(t).toHaveURL("/");
-      await r.goto("/ordenes/nueva");
-      await r.getByText("+ Cargar cliente nuevo").click();
-      await r.locator("#cliente_nombre").fill("Cliente " + randomUUID());
-      await r.locator("#cliente_telefono").fill("1155550000");
-      await r.locator("#equipo_tipo").fill("Notebook");
-      await r.locator("[name=falla_reportada]").fill("No enciende");
-      await r.getByText("Crear orden", { exact: true }).click();
-      await r.waitForURL(/\/ordenes\/[a-f0-9-]{36}$/);
-      const orden = r.url();
+      const orden = await crearOrden(r);
       const id = orden.split("/").pop();
       const instante = "2026-12-16T01:30:00Z";
       sql(`update ordenes set creado_en='${instante}' where id='${id}';
@@ -134,10 +139,11 @@ for (const devolver of [false, true]) {
       await expect(documento).toContainText("Comprobante de ingreso");
       await expect(documento).toContainText("15/12/2026 22:30");
       await r.goto(orden);
+      const png = await r.locator("h1").screenshot({ caret: "initial" });
       await r.locator("[name=foto]").setInputFiles({
         name: "ingreso.png",
         mimeType: "image/png",
-        buffer: await r.locator("h1").screenshot({ caret: "initial" }),
+        buffer: png,
       });
       await r.getByText("Subir foto", { exact: true }).click();
       await expect(r.getByText("Foto subida.")).toBeVisible();
@@ -147,6 +153,9 @@ for (const devolver of [false, true]) {
         true,
       );
       await expect(t.locator("[name=foto]")).toHaveCount(0);
+      await t.getByRole("button", { name: "Abrir foto 1 de 1" }).click();
+      await descargar(t, "01.png", png);
+      await t.keyboard.press("Escape");
       await cambiar(t, "en_diagnostico", "En diagnóstico");
       await editar(t, "diagnostico", "diagnóstico", "Falla de fuente");
       await presupuestar(t, 1, "875");
@@ -180,6 +189,12 @@ for (const devolver of [false, true]) {
       const estado = devolver ? "Devuelta sin reparar" : "Entregada";
       await cambiar(r, devolver ? "devuelta_sin_reparar" : "entregada", estado);
       await expect(historial(r)).toHaveCount(devolver ? 4 : 6);
+      await expect(r.getByRole("button", { name: "Quitar foto" })).toHaveCount(
+        0,
+      );
+      await r.getByRole("button", { name: "Abrir foto 1 de 1" }).click();
+      await descargar(r, "01.png", png);
+      await r.keyboard.press("Escape");
       await r.goto(salida);
       await r.emulateMedia({ media: "print" });
       await expect(documento).toContainText(
@@ -251,4 +266,140 @@ test("Personal pagina Auth y recupera una invitación sin duplicados", async ({
     params: { query: "to:" + email },
   });
   expect((await mensajes.json()).total).toBe(1);
+});
+
+async function descargar(page: Page, sufijo: string, original: Buffer) {
+  const numero = (
+    await page.locator("h1").filter({ hasText: /^OT / }).innerText()
+  ).replace("OT ", "");
+  const espera = page.waitForEvent("download", { timeout: 10000 });
+  await page.getByRole("button", { name: "Descargar original" }).click();
+  const descarga = await espera;
+  expect(descarga.suggestedFilename()).toBe(`OT-${numero}-foto-${sufijo}`);
+  expect((await readFile(await descarga.path())).equals(original)).toBe(true);
+}
+
+test("Visor de fotos, originales, reintentos y gestos táctiles", async ({
+  page,
+  browser,
+}) => {
+  await ingresar(page, "recepcion");
+  const orden = await crearOrden(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const png = await page.screenshot();
+  const jpg = await page.screenshot({ type: "jpeg" });
+  const heic = await readFile("e2e/fixtures/muestra.heic");
+  for (const [i, buffer] of [png, jpg, heic].entries()) {
+    const tipo = ["png", "jpeg", "heic"][i];
+    await page.locator("[name=foto]").setInputFiles({
+      name: "foto." + tipo,
+      mimeType: "image/" + tipo,
+      buffer,
+    });
+    await page.getByText("Subir foto", { exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: `Abrir foto 1 de ${i + 1}` }),
+    ).toBeVisible();
+  }
+  const boton = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await boton("Abrir foto 1 de 3").click();
+  const visor = page.getByRole("dialog");
+  await expect(visor).toContainText("1 de 3");
+  await boton("Pantalla completa").click();
+  await expect(boton("Salir de pantalla completa")).toBeVisible();
+  await boton("Salir de pantalla completa").click();
+  await boton("Ampliar").click();
+  await expect(boton("Reducir")).toBeEnabled();
+  const imagen = visor.getByAltText(/^Foto 1 de la OT/);
+  await expect
+    .poll(async () => (await imagen.boundingBox())?.width)
+    .toBeGreaterThan(1280);
+  await page.mouse.move(640, 360);
+  await page.mouse.down();
+  await page.mouse.move(800, 360, { steps: 8 });
+  await page.mouse.up();
+  await expect
+    .poll(async () =>
+      imagen.evaluate(
+        (el) =>
+          el.getBoundingClientRect().left +
+          el.getBoundingClientRect().width / 2,
+      ),
+    )
+    .toBeGreaterThan(660);
+  await boton("Restablecer zoom").click();
+  await expect(boton("Reducir")).toBeDisabled();
+  await page.keyboard.press("ArrowRight");
+  await expect(visor).toContainText("2 de 3");
+  await page.route(
+    "**/storage/v1/object/orden-fotos/**",
+    (route) => route.abort(),
+    { times: 1 },
+  );
+  await boton("Descargar original").click();
+  await expect(visor.getByRole("alert")).toContainText("No se pudo descargar");
+  await descargar(page, "02.jpg", jpg);
+  await boton("Siguiente").click();
+  await expect(visor).toContainText("3 de 3");
+  await expect(
+    visor.getByText(/Vista previa no disponible/).first(),
+  ).toBeVisible();
+  await descargar(page, "03.heic", heic);
+  await page.keyboard.press("Escape");
+  await expect(visor).toHaveCount(0);
+
+  const movil = await browser.newPage({
+    isMobile: true,
+    hasTouch: true,
+    viewport: { width: 390, height: 844 },
+  });
+  await ingresar(movil, "admin");
+  await movil.goto(orden);
+  await movil.getByRole("button", { name: "Abrir foto 1 de 3" }).tap();
+  const dialogo = movil.getByRole("dialog");
+  await expect(dialogo.getByRole("button", { name: "Ampliar" })).toBeEnabled();
+  const cdp = await movil.context().newCDPSession(movil);
+  const tocar = (
+    type: "touchStart" | "touchMove" | "touchEnd",
+    ...xs: number[]
+  ) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: xs.map((x, id) => ({ x, y: 420, id })),
+    });
+  await tocar("touchStart", 150, 240);
+  await tocar("touchMove", 120, 270);
+  await tocar("touchMove", 80, 310);
+  await tocar("touchEnd");
+  await expect(dialogo.getByRole("button", { name: "Reducir" })).toBeEnabled();
+  await dialogo.getByRole("button", { name: "Restablecer zoom" }).tap();
+  await expect(dialogo.getByRole("button", { name: "Reducir" })).toBeDisabled();
+  // Separar el siguiente gesto del intervalo de doble toque.
+  await movil.waitForTimeout(400);
+  await tocar("touchStart", 320);
+  await tocar("touchMove", 240);
+  await tocar("touchMove", 80);
+  await tocar("touchEnd");
+  await expect(dialogo).toContainText("2 de 3");
+  await descargar(movil, "02.jpg", jpg);
+  await movil.close();
+
+  // Forzar el vencimiento de la URL inicial, sin alterar el objeto privado.
+  const caducada = /\/object\/sign\/orden-fotos\/.*\.png\?/;
+  await page.route(caducada, (route) =>
+    route.fulfill({ status: 403, body: "Vencido" }),
+  );
+  await page.reload();
+  await boton("Abrir foto 1 de 3").click();
+  await expect(
+    visor.getByText(/Vista previa no disponible/).first(),
+  ).toBeVisible();
+  await page.unroute(caducada);
+  await boton("Reintentar").click();
+  await expect(imagen).toHaveJSProperty("naturalWidth", 1280);
+  await page.keyboard.press("Escape");
+  await expect(visor).toHaveCount(0);
+  await boton("Abrir foto 1 de 3").click();
+  await descargar(page, "01.png", png);
 });
