@@ -529,33 +529,32 @@ test("Las preguntas desplazan las filas gradualmente y respetan el movimiento re
   const seccion = page.getByRole("region", { name: "Preguntas frecuentes" });
   await seccion.scrollIntoViewIfNeeded();
   const medir = () =>
-    seccion.evaluate((elemento) => {
+    seccion.evaluate(async (elemento) => {
       const [primera, segunda] = elemento.querySelectorAll("summary");
-      const posicion = () => segunda.getBoundingClientRect().top;
+      const posicion = () =>
+        segunda.getBoundingClientRect().top + window.scrollY;
       const inicio = posicion();
       primera.click();
-      // Avanzar hasta la mitad sin depender de los tiempos del equipo de CI.
-      const animaciones = elemento.getAnimations({ subtree: true });
-      for (const animacion of animaciones) {
-        animacion.pause();
-        animacion.currentTime =
-          Number(animacion.effect?.getComputedTiming().endTime) / 2;
+      const posiciones = new Set([posicion()]);
+      // Medir la fila real, incluidas las transiciones de ::details-content.
+      const hasta = performance.now() + 450;
+      while (performance.now() < hasta) {
+        await new Promise(requestAnimationFrame);
+        posiciones.add(posicion());
       }
-      const mitad = posicion();
-      for (const animacion of animaciones) animacion.finish();
-      return { inicio, mitad, fin: posicion() };
+      return { inicio, fin: posicion(), distintas: posiciones.size };
     });
   const apertura = await medir();
-  expect(apertura.mitad).toBeGreaterThan(apertura.inicio);
-  expect(apertura.mitad).toBeLessThan(apertura.fin);
+  expect(apertura.fin).toBeGreaterThan(apertura.inicio);
+  expect(apertura.distintas).toBeGreaterThan(2);
   const cierre = await medir();
-  expect(cierre.mitad).toBeLessThan(cierre.inicio);
-  expect(cierre.mitad).toBeGreaterThan(cierre.fin);
+  expect(cierre.fin).toBe(apertura.inicio);
+  expect(cierre.distintas).toBeGreaterThan(2);
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   const inmediata = await medir();
   expect(inmediata.fin).toBeGreaterThan(inmediata.inicio);
-  expect(inmediata.mitad).toBe(inmediata.fin);
+  expect(inmediata.distintas).toBe(1);
 });
 
 test("La portada móvil conserva la orden y respeta el movimiento reducido", async ({
