@@ -284,6 +284,19 @@ text-neutral-900` aunque el tema sea oscuro — es un documento para
 
 ---
 
+### 4.8 Presupuesto en PDF
+
+Ubicar «Descargar PDF» y «Ver e imprimir» debajo de los ítems de cada
+versión. En celular, permitir que los botones pasen a otra línea. Incluir
+la versión en el nombre accesible de cada enlace.
+
+Para imprimir en A4, usar fondo blanco, orden grande en Courier y taller a
+la derecha. Identificar versión, fecha local y estado con texto. Presentar
+cliente y equipo en dos columnas. Separar materiales y mano de obra en
+tablas con encabezados repetidos, cantidades e importes monoespaciados a
+la derecha y el total en ARS al final. Repetir orden, versión y número de
+página en el pie. Conservar el mismo papel en ambos temas.
+
 ## 5. Pantallas
 
 ### 5.0 Portada pública (`/`)
@@ -344,6 +357,11 @@ la marca, el título y el plano de la notebook con la orden ficticia. Revisar
 la imagen si cambia la identidad de la portada. Mantener los datos del
 taller fuera de las vistas previas. La URL canónica y la imagen se resuelven
 con `NEXT_PUBLIC_APP_URL`.
+
+**Encabezado privado en celular.** Por debajo de 640 px, identificar
+Personal y Cerrar sesión con iconos y nombres accesibles. Mostrar el
+nombre y el rol desde 768 px y el texto de Cambiar contraseña desde
+1024 px. Conservar los accesos dentro de la pantalla a 360 px.
 
 ### 5.1 Login (`src/app/login/`)
 

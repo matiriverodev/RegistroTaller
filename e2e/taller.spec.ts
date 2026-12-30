@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import { extractText, getDocumentProxy } from "unpdf";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../src/lib/supabase/database.types";
 
@@ -218,6 +219,127 @@ for (const devolver of [false, true]) {
     },
   );
 }
+
+test("Presupuestos A4 por versión, descargas y permisos", async ({
+  page,
+  browser,
+  request,
+}) => {
+  const email = await ingresar(page, "admin");
+  const orden = await crearOrden(page);
+  const id = orden.split("/").pop()!;
+  const v1 = randomUUID();
+  const v2 = randomUUID();
+  sql(`
+    insert into presupuestos(id,orden_id,version,total,respuesta,nota_respuesta,creado_en)
+    values ('${v1}','${id}',1,17500.50,'rechazado','Nota privada','2026-12-16T01:30:00Z'),
+           ('${v2}','${id}',2,0,'aprobado',null,now());
+    insert into presupuesto_items(presupuesto_id,tipo,descripcion,cantidad,precio_unitario)
+    values ('${v1}','repuesto','Conector de alimentación',2,1250.25),
+           ('${v1}','mano_de_obra','Instalación',1,15000),
+           ('${v2}','mano_de_obra','Ajuste sin cargo',1,0);
+  `);
+  const estado = () =>
+    sql(`select row_to_json(p) from presupuestos p where orden_id='${id}' order by version;
+    select row_to_json(i) from presupuesto_items i where presupuesto_id in ('${v1}','${v2}') order by id`);
+  const antes = estado();
+  const ruta = `${orden}/presupuestos/${v1}/pdf`;
+  const anonimo = await request.get(ruta, { maxRedirects: 0 });
+  expect(anonimo.status()).toBe(307);
+  expect(
+    (await page.request.get(ruta.replace(id, randomUUID()))).status(),
+  ).toBe(404);
+  const vista = await page.request.get(ruta);
+  expect(vista.status()).toBe(200);
+  expect(vista.headers()["content-type"]).toBe("application/pdf");
+  expect(vista.headers()["content-disposition"]).toMatch(/^inline/);
+  expect(vista.headers()["cache-control"]).toContain("no-store");
+
+  for (const version of [1, 2]) {
+    await page.setViewportSize(
+      version === 1
+        ? { width: 1280, height: 800 }
+        : { width: 360, height: 800 },
+    );
+    await page.goto(orden);
+    const enlace = page.getByRole("link", {
+      name: `Descargar PDF del presupuesto v${version}`,
+    });
+    await expect(
+      page.getByRole("link", {
+        name: `Ver e imprimir presupuesto v${version}`,
+      }),
+    ).toHaveAttribute(
+      "href",
+      new URL(version === 1 ? ruta : ruta.replace(v1, v2)).pathname,
+    );
+    await expect(enlace).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(page.viewportSize()!.width);
+    const descarga = page.waitForEvent("download");
+    await enlace.click();
+    const archivo = await descarga;
+    expect(archivo.suggestedFilename()).toMatch(
+      /^OT-\d{6}-presupuesto-v[12]\.pdf$/,
+    );
+    const bytes = await readFile(await archivo.path());
+    const { text } = await extractText(new Uint8Array(bytes), {
+      mergePages: true,
+    });
+    expect(text).toContain(`Presupuesto v${version}`);
+    expect(text).toContain("RegistroTaller");
+    expect(text).toContain("Notebook");
+    expect(text).not.toMatch(/Nota privada|No enciende/);
+    if (version === 1) {
+      expect(text).toContain("15/12/2026 22:30");
+      expect(text).toContain("Rechazado");
+      expect(text).toContain("Materiales");
+      expect(text).toContain("Mano de obra");
+      expect(text).toContain(
+        "Conector de alimentación 2 $ 1.250,25 $ 2.500,50",
+      );
+      expect(text).toContain("Total en ARS $ 17.500,50");
+      await expect(page.getByText(/\$\s*17\.500,50/)).toBeVisible();
+    } else {
+      expect(text).toContain("Aprobado");
+      expect(text).toContain("Total en ARS $ 0,00");
+      expect(text).not.toContain("Conector");
+    }
+  }
+  expect(estado()).toBe(antes);
+  const v3 = randomUUID();
+  sql(`insert into presupuestos(id,orden_id,version,total) values ('${v3}','${id}',3,1001);
+    insert into presupuesto_items(presupuesto_id,tipo,descripcion,cantidad,precio_unitario)
+    select '${v3}','repuesto','Pieza '||n||case when n=1 then repeat(' descripción larga',300)||' FINLARGO' else '' end,1,1 from generate_series(1,1001) n`);
+  const tecnico = await browser.newPage();
+  await ingresar(tecnico, "tecnico");
+  const largo = await tecnico.request.get(ruta.replace(v1, v3));
+  expect(largo.status()).toBe(200);
+  const pdf = await getDocumentProxy(new Uint8Array(await largo.body()));
+  const { text, totalPages } = await extractText(pdf);
+  expect(totalPages).toBeGreaterThan(1);
+  for (let i = 1; i <= totalPages; i++) {
+    const hoja = await pdf.getPage(i);
+    const { width, height } = hoja.getViewport({ scale: 1 });
+    expect(Math.round(width)).toBe(595);
+    expect(Math.round(height)).toBe(842);
+    expect(text[i - 1]).toContain(`Página ${i} de ${totalPages}`);
+  }
+  const contenido = text.join(" ");
+  expect(contenido).toContain("Pendiente");
+  expect(contenido).toContain("FINLARGO");
+  expect(contenido.match(/Pieza \d+/g)).toHaveLength(1001);
+  expect(contenido).toContain("Total en ARS $ 1.001,00");
+  await pdf.loadingTask.destroy();
+  await tecnico.close();
+  sql(
+    `update perfiles set activo=false where id=(select id from auth.users where email='${email}')`,
+  );
+  const inactivo = await page.request.get(ruta, { maxRedirects: 0 });
+  expect(inactivo.status()).toBe(307);
+  expect(new URL(inactivo.headers().location, orden).pathname).toBe("/login");
+});
 
 test("Personal pagina Auth y recupera una invitación sin duplicados", async ({
   page,
