@@ -1,3 +1,5 @@
+import { FiltroTecnico } from "@/components/orden/filtro-tecnico";
+import { filtroTecnico, listarTecnicos } from "@/lib/tecnicos";
 import { fecha } from "@/lib/formato";
 import { ErrorLectura } from "@/components/orden/error-lectura";
 import { Paginacion } from "@/components/orden/paginacion";
@@ -51,6 +53,8 @@ export async function ListadoOrdenes({ searchParams }: PageProps<"/">) {
   const usuario = await requireUsuario();
   const params = await searchParams;
   const q = (typeof params.q === "string" ? params.q : "").trim();
+  const tecnico = filtroTecnico(params.tecnico);
+  const abiertas = params.abiertas === "1";
   const estado =
     typeof params.estado === "string" && esEstadoOrden(params.estado)
       ? params.estado
@@ -62,23 +66,42 @@ export async function ListadoOrdenes({ searchParams }: PageProps<"/">) {
   const pagina = paginaValida(params.pagina);
   const inicio = (pagina - 1) * TAMANO_PAGINA;
   // Una fila extra permite mostrar Siguiente sin contar todas las coincidencias.
-  const { data, error } = await supabase
-    .rpc("buscar_ordenes", {
-      p_texto: q,
-      p_estado: estado || undefined,
-    })
-    .select(
-      "id, numero, estado, creado_en, equipos(tipo, marca, modelo, codigo_interno), clientes(nombre, telefono)",
-    )
-    .order("numero", { ascending: false })
-    .range(inicio, inicio + TAMANO_PAGINA);
+  const [{ data, error }, opciones] = await Promise.all([
+    supabase
+      .rpc("buscar_ordenes_tecnico", {
+        p_filtro: tecnico,
+        p_abiertas: abiertas,
+        p_texto: q,
+        p_estado: estado || undefined,
+      })
+      .select(
+        "id, numero, estado, creado_en, equipos(tipo, marca, modelo, codigo_interno), clientes(nombre, telefono)",
+      )
+      .order("numero", { ascending: false })
+      .range(inicio, inicio + TAMANO_PAGINA),
+    listarTecnicos(tecnico),
+  ]);
   const fallo = error && error.code !== "PGRST103";
   if (fallo) registrarErrorLectura("listado de órdenes", error);
   const visibles = (data ?? []).slice(0, TAMANO_PAGINA);
+  const responsables = visibles.length
+    ? await supabase
+        .from("responsables_ordenes")
+        .select("orden_id,nombre,abierta,reasignar")
+        .in(
+          "orden_id",
+          visibles.map((o) => o.id),
+        )
+    : { data: [], error: null };
+  if (responsables.error)
+    registrarErrorLectura("responsables del listado", responsables.error);
+  const asignaciones = new Map(responsables.data?.map((r) => [r.orden_id, r]));
   const filtros: Record<string, string> = {};
   if (q) filtros.q = q;
   if (estado) filtros.estado = estado;
-  const hayFiltros = q !== "" || estado !== "";
+  if (tecnico) filtros.tecnico = tecnico;
+  if (abiertas) filtros.abiertas = "1";
+  const hayFiltros = Object.keys(filtros).length > 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -114,8 +137,11 @@ export async function ListadoOrdenes({ searchParams }: PageProps<"/">) {
         ) : null}
       </div>
 
-      <form method="get" className="flex flex-col gap-3 sm:flex-row">
-        <div className="relative flex-1">
+      <form
+        method="get"
+        className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
+      >
+        <div className="relative min-w-48 flex-1">
           <SearchIcon className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             name="q"
@@ -138,6 +164,22 @@ export async function ListadoOrdenes({ searchParams }: PageProps<"/">) {
             </option>
           ))}
         </select>
+        {opciones && (
+          <FiltroTecnico
+            valor={tecnico}
+            opciones={opciones}
+            propias={usuario.rol !== "recepcion"}
+          />
+        )}
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="abiertas"
+            value="1"
+            defaultChecked={abiertas}
+          />
+          Solo abiertas
+        </label>
         <div className="flex gap-2">
           <Button type="submit" variant="secondary">
             Buscar
@@ -150,6 +192,9 @@ export async function ListadoOrdenes({ searchParams }: PageProps<"/">) {
         </div>
       </form>
 
+      {(!opciones || responsables.error) && (
+        <ErrorLectura recurso="los responsables" />
+      )}
       {fallo ? (
         <ErrorLectura recurso="el listado de órdenes" />
       ) : pagina > 1 && !visibles.length ? (
@@ -191,44 +236,58 @@ export async function ListadoOrdenes({ searchParams }: PageProps<"/">) {
                   </tr>
                 </thead>
                 <tbody>
-                  {visibles.map((orden) => (
-                    <tr
-                      key={orden.id}
-                      className="relative border-b transition-colors last:border-0 hover:bg-muted/50"
-                    >
-                      <td className="px-4 py-3">
-                        <Link
-                          href={`/ordenes/${orden.id}`}
-                          className="font-mono text-base font-semibold underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:underline"
-                        >
-                          {String(orden.numero).padStart(6, "0")}
-                        </Link>
-                      </td>
-                      <td className="px-4 py-3">
-                        {describirEquipo(orden)}
-                        {orden.equipos ? (
-                          <span className="font-mono text-muted-foreground">
-                            {" "}
-                            · {orden.equipos.codigo_interno}
-                          </span>
-                        ) : null}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div>{orden.clientes?.nombre ?? "—"}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {orden.clientes?.telefono ?? ""}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge variant={varianteEstado(orden.estado)}>
-                          {etiquetaEstado(orden.estado)}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {fecha(orden.creado_en)}
-                      </td>
-                    </tr>
-                  ))}
+                  {visibles.map((orden) => {
+                    const responsable = asignaciones.get(orden.id);
+                    return (
+                      <tr
+                        key={orden.id}
+                        className="relative border-b transition-colors last:border-0 hover:bg-muted/50"
+                      >
+                        <td className="px-4 py-3">
+                          <Link
+                            href={`/ordenes/${orden.id}`}
+                            className="font-mono text-base font-semibold underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:underline"
+                          >
+                            {String(orden.numero).padStart(6, "0")}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-3">
+                          {describirEquipo(orden)}
+                          {orden.equipos ? (
+                            <span className="font-mono text-muted-foreground">
+                              {" "}
+                              · {orden.equipos.codigo_interno}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div>{orden.clientes?.nombre ?? "—"}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {orden.clientes?.telefono ?? ""}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge variant={varianteEstado(orden.estado)}>
+                            {etiquetaEstado(orden.estado)}
+                          </Badge>
+                          {responsable && (
+                            <div className="mt-1 text-xs wrap-anywhere text-muted-foreground">
+                              {responsable.nombre ??
+                                (responsable.abierta ? "Sin asignar" : "—")}
+                              {responsable.abierta && responsable.reasignar && (
+                                <span className="block text-destructive">
+                                  Por reasignar
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">
+                          {fecha(orden.creado_en)}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

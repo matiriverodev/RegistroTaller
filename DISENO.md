@@ -327,6 +327,18 @@ movimientos históricos. Alinear importes y cantidades en monoespaciada.
 En celular, apilar movimientos y cobros. Cada enlace lleva a una lista
 paginada que conserva los filtros al volver al panel.
 
+### 4.11 Responsable técnico
+
+Mostrar el nombre o «Sin asignar» debajo del progreso de la orden. Si el
+responsable deja de estar habilitado, conservar el nombre y destacar «Por
+reasignar» con texto. Ofrecer una acción según el rol y mostrar los cambios
+previos dentro de un desplegable con navegación por teclado. Ante un
+conflicto, explicar qué cambió y ofrecer actualizar la orden.
+
+En el listado ubicar al responsable bajo el estado para evitar otra columna.
+En el panel, agrupar el trabajo abierto por responsable con cantidades y
+tiempos monoespaciados. Indicar que esa sección abarca todo el taller.
+
 ## 5. Pantallas
 
 ### 5.0 Portada pública (`/`)

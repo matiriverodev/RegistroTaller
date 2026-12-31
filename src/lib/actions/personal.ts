@@ -118,6 +118,7 @@ export async function cambiarRolPersonal(
   }
 
   revalidatePath("/personal");
+  revalidatePath("/", "layout");
   return undefined;
 }
 
@@ -142,5 +143,6 @@ export async function alternarActivoPersonal(
   }
 
   revalidatePath("/personal");
+  revalidatePath("/", "layout");
   return undefined;
 }

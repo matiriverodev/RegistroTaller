@@ -1,3 +1,5 @@
+import { FiltroTecnico } from "@/components/orden/filtro-tecnico";
+import { filtroTecnico, listarTecnicos } from "@/lib/tecnicos";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUsuario } from "@/lib/auth";
@@ -79,6 +81,9 @@ export default async function Panel({ searchParams }: PageProps<"/panel">) {
   const hasta = String(params.hasta ?? hoy);
   const desde = String(params.desde ?? hasta.slice(0, 8) + "01");
   const filtros: Record<string, string> = { desde, hasta };
+  const tecnico = filtroTecnico(params.tecnico);
+  if (tecnico) filtros.tecnico = tecnico;
+  const opciones = await listarTecnicos(tecnico);
   const plazos: Record<string, number> = {};
   let invalido = false;
   for (const { valor } of abiertas) {
@@ -90,7 +95,12 @@ export default async function Panel({ searchParams }: PageProps<"/panel">) {
   }
   const grupo = String(params.grupo ?? "");
   const titulo = titulos.get(grupo);
-  const args = { p_desde: desde, p_hasta: hasta, p_plazos: plazos };
+  const args = {
+    p_desde: desde,
+    p_hasta: hasta,
+    p_filtro: tecnico,
+    p_plazos: plazos,
+  };
   const url = (clave?: string) =>
     "/panel?" +
     new URLSearchParams(clave ? { ...filtros, grupo: clave } : filtros);
@@ -124,6 +134,11 @@ export default async function Panel({ searchParams }: PageProps<"/panel">) {
           required
         />
       </label>
+      {opciones ? (
+        <FiltroTecnico valor={tecnico} opciones={opciones} propias />
+      ) : (
+        <ErrorLectura recurso="los responsables" />
+      )}
       <Button>Aplicar filtros</Button>
       <Link href="/panel" className="py-1 underline underline-offset-4">
         Restablecer
@@ -177,7 +192,7 @@ export default async function Panel({ searchParams }: PageProps<"/panel">) {
     const pagina = paginaValida(params.pagina);
     const inicio = (pagina - 1) * TAMANO_PAGINA;
     const { data, error } = await supabase
-      .rpc("ordenes_panel", args)
+      .rpc("detalle_panel_tecnico", args)
       .eq("grupo", grupo)
       .order("fecha", { ascending: !Object.hasOwn(dinero, grupo) })
       .order("numero", { ascending: false })
@@ -253,7 +268,11 @@ export default async function Panel({ searchParams }: PageProps<"/panel">) {
       </div>
     );
   }
-  const { data, error } = await supabase.rpc("resumen_panel", args);
+  const [{ data, error }, carga] = await Promise.all([
+    supabase.rpc("resumen_panel_tecnico", args),
+    supabase.rpc("carga_tecnicos"),
+  ]);
+  if (carga.error) registrarErrorLectura("carga por técnico", carga.error);
   if (error) {
     registrarErrorLectura("panel de actividad", error);
     return (
@@ -342,6 +361,53 @@ export default async function Panel({ searchParams }: PageProps<"/panel">) {
           ))}
         </div>
       </section>
+      <section className="space-y-3 border-t pt-5">
+        <h2 className="text-lg font-semibold">
+          Carga del taller por responsable
+        </h2>
+        <p className="text-muted-foreground">
+          Todas las órdenes abiertas del taller, sin filtros. El tiempo indica
+          la mediana desde el ingreso hasta la primera asignación.
+        </p>
+        {carga.error ? (
+          <ErrorLectura recurso="la carga de trabajo" />
+        ) : (
+          <ul className="divide-y">
+            {[
+              ...(carga.data ?? []),
+              ...(carga.data?.some((r) => !r.tecnico)
+                ? []
+                : [
+                    {
+                      tecnico: null,
+                      nombre: null,
+                      reasignar: false,
+                      cantidad: 0,
+                      mediana_horas: null,
+                    },
+                  ]),
+            ].map((r) => (
+              <li key={r.tecnico ?? "sin"}>
+                <Link
+                  className="flex flex-wrap items-center justify-between gap-2 py-3 hover:bg-muted"
+                  href={"/?abiertas=1&tecnico=" + (r.tecnico ?? "sin")}
+                >
+                  <span className={enlace + " wrap-anywhere"}>
+                    {r.nombre ?? "Sin asignar"}
+                    {r.reasignar ? " (por reasignar)" : ""}
+                  </span>
+                  <span className="flex flex-wrap items-center gap-4">
+                    <span className="font-mono text-muted-foreground">
+                      {duracion(r.mediana_horas)}
+                    </span>
+                    <strong className="font-mono">{r.cantidad}</strong>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <div className="grid gap-8 border-t pt-5 md:grid-cols-2">
         <section>
           <h2 className="mb-3 text-lg font-semibold">
@@ -384,7 +450,7 @@ export default async function Panel({ searchParams }: PageProps<"/panel">) {
             de Buenos Aires. La deuda actual excluye créditos a favor.
           </p>
           <Link className={enlace} href={"/caja?dia=" + hasta}>
-            Consultar cierre diario
+            Consultar cierre diario del taller
           </Link>
         </section>
       </div>
