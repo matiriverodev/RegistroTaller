@@ -13,7 +13,13 @@ import {
 import { PresupuestoForm } from "@/app/(app)/ordenes/[id]/presupuesto-form";
 import { ResponderPresupuesto } from "@/app/(app)/ordenes/[id]/responder-presupuesto";
 import { ErrorLectura } from "@/components/orden/error-lectura";
-import { esIdValido, registrarErrorLectura } from "@/lib/lecturas";
+import { CobrosOrden } from "./cobros-orden";
+import {
+  paginaValida,
+  TAMANO_PAGINA,
+  esIdValido,
+  registrarErrorLectura,
+} from "@/lib/lecturas";
 import { Seccion } from "@/components/orden/seccion";
 import { StepperEstados } from "@/components/orden/stepper-estados";
 import { requireUsuario } from "@/lib/auth";
@@ -116,6 +122,7 @@ export async function generateMetadata({
 }
 
 export default async function OrdenDetallePage({
+  searchParams,
   params,
 }: PageProps<"/ordenes/[id]">) {
   const { id } = await params;
@@ -139,13 +146,30 @@ export default async function OrdenDetallePage({
     notFound();
   }
 
+  const esRecepcion = usuario.rol === "recepcion" || usuario.rol === "admin";
+  const pagina = paginaValida((await searchParams).pagina);
+  const inicio = (pagina - 1) * TAMANO_PAGINA;
   const [
+    resumen,
+    movimientos,
     { data: historial, error: errorHistorial },
     { data: transiciones, error: errorTransiciones },
     { data: presupuestos, error: errorPresupuestos },
     { data: otrasOrdenes, error: errorOtras },
     { data: fotos, error: errorFotos },
   ] = await Promise.all([
+    esRecepcion
+      ? supabase.from("saldos_ordenes").select("*").eq("orden_id", id).single()
+      : null,
+    esRecepcion
+      ? supabase
+          .from("historial_cobros")
+          .select("*")
+          .eq("orden_id", id)
+          .order("fecha", { ascending: false })
+          .order("id", { ascending: false })
+          .range(inicio, inicio + TAMANO_PAGINA)
+      : null,
     supabase
       .from("historial_estados")
       .select(
@@ -183,6 +207,8 @@ export default async function OrdenDetallePage({
   ]);
 
   for (const [consulta, error] of Object.entries({
+    saldo: resumen?.error,
+    cobros: movimientos?.error,
     historial: errorHistorial,
     transiciones: errorTransiciones,
     presupuestos: errorPresupuestos,
@@ -224,7 +250,7 @@ export default async function OrdenDetallePage({
   const cerrada =
     orden.estado === "entregada" || orden.estado === "devuelta_sin_reparar";
   const esTecnico = usuario.rol === "tecnico" || usuario.rol === "admin";
-  const esRecepcion = usuario.rol === "recepcion" || usuario.rol === "admin";
+
   const puedeEditarTecnico = esTecnico && !cerrada;
   const puedePresupuestar =
     esTecnico &&
@@ -461,6 +487,16 @@ export default async function OrdenDetallePage({
         </Card>
       ) : null}
 
+      {esRecepcion &&
+        (resumen?.data && movimientos?.data ? (
+          <CobrosOrden
+            resumen={resumen.data}
+            movimientos={movimientos.data}
+            pagina={pagina}
+          />
+        ) : (
+          <ErrorLectura recurso="los cobros de la orden" />
+        ))}
       <Seccion titulo="Pruebas realizadas">
         <CampoTextoEditor
           ordenId={orden.id}
@@ -504,6 +540,23 @@ export default async function OrdenDetallePage({
           titulo="Cambiar estado"
           descripcion="Solo se muestran las transiciones disponibles para tu rol. La base valida los requisitos de cada cambio."
         >
+          {esRecepcion &&
+            orden.estado === "lista_para_retirar" &&
+            (resumen?.data?.saldo == null ? (
+              <p role="status">
+                Verificá el importe antes de entregar. No hay saldo calculado.
+              </p>
+            ) : (
+              resumen.data.saldo > 0 && (
+                <p
+                  role="status"
+                  className="rounded-md border bg-muted p-3 text-sm"
+                >
+                  Podés entregar el equipo. Quedarán pendientes{" "}
+                  {formatearPesos(resumen.data.saldo)}.
+                </p>
+              )
+            ))}
           {errorTransiciones ? (
             <ErrorLectura recurso="la lista de estados" />
           ) : (

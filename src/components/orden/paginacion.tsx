@@ -5,8 +5,10 @@ export function Paginacion({
   pagina,
   siguiente,
   filtros = {},
+  ancla = "",
 }: {
   pagina: number;
+  ancla?: string;
   siguiente: boolean;
   filtros?: Record<string, string>;
 }) {
@@ -14,11 +16,11 @@ export function Paginacion({
   function enlace(n: number) {
     const params = new URLSearchParams(filtros);
     params.set("pagina", String(n));
-    return "?" + params.toString();
+    return "?" + params.toString() + ancla;
   }
   return (
     <nav
-      aria-label="Páginas de órdenes"
+      aria-label={ancla ? "Páginas de cobros" : "Páginas de órdenes"}
       className="flex flex-wrap items-center justify-center gap-3 text-sm"
     >
       {pagina > 1 && (

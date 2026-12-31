@@ -62,6 +62,82 @@ export type Database = {
         };
         Relationships: [];
       };
+      cobros: {
+        Row: {
+          cliente_id: string;
+          concepto: string;
+          fecha: string;
+          id: string;
+          importe: number;
+          medio: Database["public"]["Enums"]["medio_cobro"];
+          motivo: string | null;
+          orden_id: string;
+          responsable: string;
+          revierte: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          cliente_id: string;
+          concepto: string;
+          fecha?: string;
+          id: string;
+          importe: number;
+          medio: Database["public"]["Enums"]["medio_cobro"];
+          motivo?: string | null;
+          orden_id: string;
+          responsable: string;
+          revierte?: string | null;
+        };
+        Update: {
+          cliente_id?: string;
+          concepto?: string;
+          fecha?: string;
+          id?: string;
+          importe?: number;
+          medio?: Database["public"]["Enums"]["medio_cobro"];
+          motivo?: string | null;
+          orden_id?: string;
+          responsable?: string;
+          revierte?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cobros_orden_id_cliente_id_fkey";
+            columns: ["orden_id", "cliente_id"];
+            isOneToOne: false;
+            referencedRelation: "ordenes";
+            referencedColumns: ["id", "cliente_id"];
+          },
+          {
+            foreignKeyName: "cobros_orden_id_cliente_id_fkey";
+            columns: ["orden_id", "cliente_id"];
+            isOneToOne: false;
+            referencedRelation: "saldos_ordenes";
+            referencedColumns: ["orden_id", "cliente_id"];
+          },
+          {
+            foreignKeyName: "cobros_responsable_fkey";
+            columns: ["responsable"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cobros_revierte_fkey";
+            columns: ["revierte"];
+            isOneToOne: true;
+            referencedRelation: "cobros";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cobros_revierte_fkey";
+            columns: ["revierte"];
+            isOneToOne: true;
+            referencedRelation: "historial_cobros";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       equipos: {
         Row: {
           actualizado_en: string;
@@ -145,6 +221,13 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "historial_estados_orden_id_fkey";
+            columns: ["orden_id"];
+            isOneToOne: false;
+            referencedRelation: "saldos_ordenes";
+            referencedColumns: ["orden_id"];
+          },
+          {
             foreignKeyName: "historial_estados_usuario_id_fkey";
             columns: ["usuario_id"];
             isOneToOne: false;
@@ -190,6 +273,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "ordenes";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "orden_fotos_orden_id_fkey";
+            columns: ["orden_id"];
+            isOneToOne: false;
+            referencedRelation: "saldos_ordenes";
+            referencedColumns: ["orden_id"];
           },
         ];
       };
@@ -335,6 +425,13 @@ export type Database = {
             referencedRelation: "presupuestos";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "presupuesto_items_presupuesto_id_fkey";
+            columns: ["presupuesto_id"];
+            isOneToOne: false;
+            referencedRelation: "saldos_ordenes";
+            referencedColumns: ["presupuesto_id"];
+          },
         ];
       };
       presupuestos: {
@@ -391,6 +488,13 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "presupuestos_orden_id_fkey";
+            columns: ["orden_id"];
+            isOneToOne: false;
+            referencedRelation: "saldos_ordenes";
+            referencedColumns: ["orden_id"];
+          },
+          {
             foreignKeyName: "presupuestos_respondido_por_fkey";
             columns: ["respondido_por"];
             isOneToOne: false;
@@ -420,7 +524,84 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      historial_cobros: {
+        Row: {
+          cliente_id: string;
+          concepto: string;
+          fecha: string;
+          id: string;
+          importe: number;
+          medio: Database["public"]["Enums"]["medio_cobro"];
+          motivo: string | null;
+          nombre: string;
+          orden_id: string;
+          responsable: string;
+          revertido: boolean | null;
+          revierte: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "cobros_orden_id_cliente_id_fkey";
+            columns: ["orden_id", "cliente_id"];
+            isOneToOne: false;
+            referencedRelation: "ordenes";
+            referencedColumns: ["id", "cliente_id"];
+          },
+          {
+            foreignKeyName: "cobros_orden_id_cliente_id_fkey";
+            columns: ["orden_id", "cliente_id"];
+            isOneToOne: false;
+            referencedRelation: "saldos_ordenes";
+            referencedColumns: ["orden_id", "cliente_id"];
+          },
+          {
+            foreignKeyName: "cobros_responsable_fkey";
+            columns: ["responsable"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cobros_revierte_fkey";
+            columns: ["revierte"];
+            isOneToOne: true;
+            referencedRelation: "cobros";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cobros_revierte_fkey";
+            columns: ["revierte"];
+            isOneToOne: true;
+            referencedRelation: "historial_cobros";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      saldos_ordenes: {
+        Row: {
+          acordado: number | null;
+          cliente: string;
+          cliente_id: string;
+          cobrado: number | null;
+          estado: Database["public"]["Enums"]["estado_orden"];
+          numero: number;
+          orden_id: string;
+          presupuesto_id: string | null;
+          saldo: number | null;
+          version: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "ordenes_cliente_id_fkey";
+            columns: ["cliente_id"];
+            isOneToOne: false;
+            referencedRelation: "clientes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Functions: {
       buscar_clientes: {
@@ -478,6 +659,15 @@ export type Database = {
         };
         Returns: undefined;
       };
+      cierre_diario: {
+        Args: { p_dia: string };
+        Returns: {
+          entradas: number;
+          medio: Database["public"]["Enums"]["medio_cobro"];
+          neto: number;
+          reversiones: number;
+        }[];
+      };
       crear_presupuesto: {
         Args: { p_items: Json; p_orden_id: string };
         Returns: string;
@@ -494,6 +684,18 @@ export type Database = {
       };
       generar_codigo_interno: {
         Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      registrar_cobro: {
+        Args: {
+          p_concepto: string;
+          p_id: string;
+          p_importe?: number;
+          p_medio?: Database["public"]["Enums"]["medio_cobro"];
+          p_motivo?: string;
+          p_orden: string;
+          p_revierte?: string;
+        };
         Returns: string;
       };
       registrar_ingreso: {
@@ -537,6 +739,8 @@ export type Database = {
         | "lista_para_retirar"
         | "entregada"
         | "devuelta_sin_reparar";
+      medio_cobro:
+        "efectivo" | "transferencia" | "debito" | "credito" | "mercado_pago";
       respuesta_presupuesto: "pendiente" | "aprobado" | "rechazado";
       rol_usuario: "admin" | "recepcion" | "tecnico";
       tipo_item_presupuesto: "repuesto" | "mano_de_obra";
@@ -679,6 +883,13 @@ export const Constants = {
         "lista_para_retirar",
         "entregada",
         "devuelta_sin_reparar",
+      ],
+      medio_cobro: [
+        "efectivo",
+        "transferencia",
+        "debito",
+        "credito",
+        "mercado_pago",
       ],
       respuesta_presupuesto: ["pendiente", "aprobado", "rechazado"],
       rol_usuario: ["admin", "recepcion", "tecnico"],

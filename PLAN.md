@@ -121,6 +121,7 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 - [x] Fase 1. Suavizar la apertura, el cierre y el desplazamiento de las preguntas, respetando la preferencia de movimiento reducido. ([PR #40](https://github.com/matiriverodev/RegistroTaller/pull/40))
 - [x] Fase 2. Descargar e imprimir cada versión del presupuesto en A4 desde la orden con un perfil activo. ([PR #41](https://github.com/matiriverodev/RegistroTaller/pull/41))
 - [x] Fase 2. Corregir la carga del generador del PDF en el servidor y comprobar vista y descarga con la carga de ESM mediante `require()` desactivada. ([PR #42](https://github.com/matiriverodev/RegistroTaller/pull/42))
+- [x] Fase 3. Registrar señas y pagos en ARS, conservar excedentes a favor del cliente por orden, permitir entrega con deuda, revertir movimientos y consultar el cierre diario. ([PR #43](https://github.com/matiriverodev/RegistroTaller/pull/43))
 
 ## Notas para continuar (entorno y flujo)
 

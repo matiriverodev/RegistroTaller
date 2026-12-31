@@ -90,12 +90,22 @@ export async function ListadoOrdenes({ searchParams }: PageProps<"/">) {
           </p>
         </div>
         {puedeIngresar ? (
-          <Button asChild>
-            <Link href="/ordenes/nueva">
-              <PlusIcon />
-              Nueva orden
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" asChild>
+              <Link href="/cobros">Cobros</Link>
+            </Button>
+            {usuario.rol === "admin" && (
+              <Button variant="outline" asChild>
+                <Link href="/caja">Cierre diario</Link>
+              </Button>
+            )}
+            <Button asChild>
+              <Link href="/ordenes/nueva">
+                <PlusIcon />
+                Nueva orden
+              </Link>
+            </Button>
+          </div>
         ) : null}
       </div>
 

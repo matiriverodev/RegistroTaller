@@ -855,3 +855,109 @@ test("Paginación filtrada y vencimiento de la sesión del personal", async ({
   await page.goto("/cuenta");
   await expect(page).toHaveURL("/login");
 });
+
+test("Seña, entrega con deuda y saldo a favor del cliente", async ({
+  page,
+  browser,
+}, info) => {
+  await ingresar(page, "recepcion");
+  const orden = await crearOrden(page);
+  const id = orden.split("/").pop();
+  const caja = page.locator("#cobros");
+  const resumen = caja.locator("dl");
+  const cobrar = async (valor: string, medio: string) => {
+    await caja.getByLabel("Medio de pago").selectOption(medio);
+    await caja.getByLabel("Importe (ARS)").fill(valor);
+    if (valor === "75000,50")
+      await expect(caja.getByRole("status")).toContainText(/5\.000,50 a favor/);
+    await caja.getByRole("button", { name: "Registrar cobro" }).click();
+  };
+  await expect(caja.getByLabel("Concepto").locator("option")).toHaveCount(1);
+  await cobrar("100,001", "efectivo");
+  await expect(caja.getByRole("alert")).toContainText("hasta dos decimales");
+  await expect(caja.locator("li")).toHaveCount(0);
+  await cobrar("30000", "efectivo");
+  await expect(resumen).toContainText(/Anticipo.*30\.000/);
+  const t = await browser.newPage();
+  await ingresar(t, "tecnico");
+  await t.goto(orden);
+  await expect(t.locator("h1")).toContainText("OT");
+  await expect(t.locator("#cobros")).toHaveCount(0);
+  await cambiar(t, "en_diagnostico", "En diagnóstico");
+  await presupuestar(t, 1, "100000");
+  await cambiar(t, "esperando_aprobacion", "Esperando aprobación");
+  await page.reload();
+  await page.getByText("Cliente aprobó").click();
+  await expect(historial(page).first()).toContainText("En reparación");
+  await t.reload();
+  await editar(t, "pruebas", "pruebas", "Encendido correcto");
+  await cambiar(t, "lista_para_retirar", "Lista para retirar");
+  await page.reload();
+  await expect(resumen).toContainText(/Saldo pendiente.*70\.000/);
+  await cobrar("70000", "transferencia");
+  await expect(resumen).toContainText("Orden saldada");
+  await caja.locator("summary").first().press("Enter");
+  await caja
+    .getByRole("textbox", { name: "Motivo de la reversión" })
+    .fill("Importe equivocado");
+  await caja.getByRole("button", { name: "Confirmar reversión" }).click();
+  await expect(resumen).toContainText(/Saldo pendiente.*70\.000/);
+  await expect(page.getByText(/Podés entregar el equipo/)).toBeVisible();
+  await cambiar(page, "entregada", "Entregada");
+  await cobrar("75000,50", "mercado_pago");
+  await expect(resumen).toContainText(/Saldo a favor del cliente.*5\.000,50/);
+  await expect(caja.locator("li")).toHaveCount(4);
+  await expect(caja).toContainText("Importe equivocado");
+  async function verificarAnchos(p: Page, nombre: string) {
+    for (const colorScheme of ["light", "dark"] as const) {
+      await p.emulateMedia({ colorScheme });
+      for (const width of [360, 390, 768, 1280, 1440]) {
+        await p.setViewportSize({ width, height: 900 });
+        await p.reload();
+        const zona = p.locator(nombre === "orden" ? "#cobros" : "main");
+        await expect(zona).toContainText(
+          nombre === "cierre" ? "105.000,50" : "5.000,50",
+        );
+        await p.evaluate(() => document.fonts.ready.then(() => true));
+        expect(
+          await zona.evaluate(
+            (el) =>
+              el.scrollWidth <= el.clientWidth &&
+              document.documentElement.scrollWidth <= innerWidth,
+          ),
+        ).toBeTruthy();
+        if (width === 360 || width === 1280)
+          await zona.screenshot({
+            style: "body > header { visibility: hidden; }",
+            path: info.outputPath(nombre + colorScheme + width + ".png"),
+          });
+      }
+    }
+  }
+  await verificarAnchos(page, "orden");
+  await page.goto("/cobros");
+  await page.getByRole("link", { name: "A favor del cliente" }).click();
+  await expect(page.locator(`a[href="/ordenes/${id}#cobros"]`)).toContainText(
+    "5.000,50",
+  );
+  await verificarAnchos(page, "saldos");
+  await page.goto("/caja");
+  await expect(page).toHaveURL("/");
+  const a = await browser.newPage();
+  await ingresar(a, "admin");
+  await a.getByRole("link", { name: "Cierre diario" }).click();
+  await expect(
+    a.getByRole("heading", { name: "Total del día" }).locator(".."),
+  ).toContainText(/175\.000,50.*70\.000,00.*105\.000,50/);
+  await verificarAnchos(a, "cierre");
+  await a.getByLabel("Día del taller").fill("2020-01-01");
+  await a.getByRole("button", { name: "Consultar" }).click();
+  await expect(a).toHaveURL(/dia=2020-01-01/);
+  await expect(
+    a.getByRole("heading", { name: "Total del día" }).locator(".."),
+  ).toContainText(/Neto.*\$\s*0,00/);
+  await a.close();
+  await t.goto("/cobros");
+  await expect(t).toHaveURL("/");
+  await t.close();
+});
