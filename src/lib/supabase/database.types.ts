@@ -209,6 +209,73 @@ export type Database = {
           },
         ];
       };
+      enlaces_qr: {
+        Row: {
+          emitido_en: string;
+          emitido_por: string;
+          huella: string;
+          id: string;
+          orden_id: string;
+          revocado_en: string | null;
+          revocado_por: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          emitido_en?: string;
+          emitido_por: string;
+          huella: string;
+          id?: string;
+          orden_id: string;
+          revocado_en?: string | null;
+          revocado_por?: string | null;
+        };
+        Update: {
+          emitido_en?: string;
+          emitido_por?: string;
+          huella?: string;
+          id?: string;
+          orden_id?: string;
+          revocado_en?: string | null;
+          revocado_por?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "enlaces_qr_emitido_por_fkey";
+            columns: ["emitido_por"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "enlaces_qr_orden_id_fkey";
+            columns: ["orden_id"];
+            isOneToOne: false;
+            referencedRelation: "ordenes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "enlaces_qr_orden_id_fkey";
+            columns: ["orden_id"];
+            isOneToOne: false;
+            referencedRelation: "responsables_ordenes";
+            referencedColumns: ["orden_id"];
+          },
+          {
+            foreignKeyName: "enlaces_qr_orden_id_fkey";
+            columns: ["orden_id"];
+            isOneToOne: false;
+            referencedRelation: "saldos_ordenes";
+            referencedColumns: ["orden_id"];
+          },
+          {
+            foreignKeyName: "enlaces_qr_revocado_por_fkey";
+            columns: ["revocado_por"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       equipos: {
         Row: {
           actualizado_en: string;
@@ -313,6 +380,25 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      limites_qr: {
+        Row: {
+          cantidad: number;
+          minuto: string;
+          origen: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cantidad: number;
+          minuto: string;
+          origen: string;
+        };
+        Update: {
+          cantidad?: number;
+          minuto?: string;
+          origen?: string;
+        };
+        Relationships: [];
       };
       orden_fotos: {
         Row: {
@@ -827,6 +913,14 @@ export type Database = {
           reversiones: number;
         }[];
       };
+      consultar_qr: {
+        Args: { p_huella: string; p_origen: string };
+        Returns: {
+          estado: string;
+          fecha: string;
+          numero: number;
+        }[];
+      };
       crear_presupuesto: {
         Args: { p_items: Json; p_orden_id: string };
         Returns: string;
@@ -880,6 +974,13 @@ export type Database = {
       generar_codigo_interno: {
         Args: Record<PropertyKey, never>;
         Returns: string;
+      };
+      gestionar_qr: {
+        Args: { p_anterior?: string; p_emitir: boolean; p_orden: string };
+        Returns: {
+          secreto: string;
+          version: string;
+        }[];
       };
       ordenes_panel: {
         Args: { p_desde: string; p_hasta: string; p_plazos?: Json };

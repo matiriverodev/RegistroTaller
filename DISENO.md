@@ -339,6 +339,12 @@ En el listado ubicar al responsable bajo el estado para evitar otra columna.
 En el panel, agrupar el trabajo abierto por responsable con cantidades y
 tiempos monoespaciados. Indicar que esa sección abarca todo el taller.
 
+### 4.12 Consulta por QR
+
+En el ingreso, agrupar los controles de emisión y revocación antes de las firmas. Ocultarlos al imprimir. Conservar el QR negro sobre blanco, con cuatro módulos libres alrededor, 40 mm de lado y la indicación de uso junto al código. Mantener el bloque entero al paginar.
+
+En `/consulta`, priorizar el número OT de seis dígitos en mono, el estado escrito con su color y una frase de acción. Mostrar la fecha local junto a Actualizar. Reservar el pie para el contacto por WhatsApp. Ofrecer el mismo mensaje ante códigos desconocidos, vencidos y revocados. Probar teclado, ambos temas y anchos desde 360 px.
+
 ## 5. Pantallas
 
 ### 5.0 Portada pública (`/`)
