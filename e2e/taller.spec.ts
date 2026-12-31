@@ -915,7 +915,10 @@ test("Seña, entrega con deuda y saldo a favor del cliente", async ({
         await p.setViewportSize({ width, height: 900 });
         await p.reload();
         const zona = p.locator(nombre === "orden" ? "#cobros" : "main");
-        await expect(zona).toBeVisible();
+        await expect(zona).toContainText(
+          nombre === "cierre" ? "105.000,50" : "5.000,50",
+        );
+        await p.evaluate(() => document.fonts.ready.then(() => true));
         expect(
           await zona.evaluate(
             (el) =>
@@ -925,6 +928,7 @@ test("Seña, entrega con deuda y saldo a favor del cliente", async ({
         ).toBeTruthy();
         if (width === 360 || width === 1280)
           await zona.screenshot({
+            style: "body > header { visibility: hidden; }",
             path: info.outputPath(nombre + colorScheme + width + ".png"),
           });
       }
