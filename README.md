@@ -17,6 +17,18 @@ La interfaz está en español, es adaptable a celular y computadora, e incluye *
 
 Así, cuando un cliente consulta, el taller puede informarle en qué estado está su equipo y qué falta para que pueda retirarlo.
 
+## Asignación de técnicos
+
+Una orden puede ingresar sin responsable. En **Responsable técnico**, recepción y administración pueden asignar o reasignar una orden abierta a un técnico o administrador activo. Los administradores también pueden hacerse cargo del trabajo técnico. Un técnico puede elegir **Tomar orden** si todavía no hay responsable.
+
+Si la orden sigue libre al comenzar el diagnóstico, quien inicia ese cambio queda a cargo en la misma operación. Si ya hay un responsable habilitado, se conserva. Todas las personas con perfil activo mantienen sus permisos anteriores sobre el trabajo y pueden consultar las órdenes.
+
+- **Mis órdenes** filtra por tu usuario. **Solo abiertas** excluye entregas y devoluciones. Los filtros se combinan con el estado y la búsqueda.
+- **Sin asignar** reúne las abiertas sin asignación previa, incluidas las anteriores a esta función. **Por reasignar** reúne las abiertas a cargo de quien perdió su rol técnico o fue desactivado. Desde Personal se pueden abrir sus órdenes. La reactivación recupera las asignaciones que todavía sigan a su nombre.
+- **Historial de asignaciones** muestra fecha, autor, responsable nuevo y anterior. Al cerrar una orden se conserva el historial. Si dos personas intentan cambiar la misma asignación, la segunda debe actualizar la ficha antes de decidir de nuevo.
+
+En el panel, el filtro por responsable se aplica a la última asignación de cada orden, incluso para movimientos históricos. La distribución global se mantiene visible para comparar el trabajo abierto de todo el taller. Cada fila enlaza sus órdenes y muestra la mediana desde el ingreso hasta la primera asignación de las que siguen abiertas. Una reasignación conserva ese primer tiempo.
+
 ## Panel de actividad
 
 Con un perfil de administración, abrí **Panel de actividad** desde Órdenes. Elegí un período inclusivo en horario de Buenos Aires. Por defecto se consulta desde el primer día del mes hasta hoy. Cada indicador enlaza las órdenes que lo componen y permite volver con los filtros elegidos.
@@ -162,6 +174,8 @@ El servidor de Playwright arranca con `--no-experimental-require-module` para de
 Para probar la seña, la aprobación, el pago completo, la reversión, la entrega con deuda y el excedente, ejecutá `pnpm test:e2e --grep "Seña, entrega"`. La prueba incluye el cierre administrativo y los permisos de cada rol.
 
 El escenario `pnpm test:e2e --grep "Panel de actividad"` prueba los filtros, el detalle, la navegación por teclado, los temas, cinco anchos de pantalla y el acceso exclusivo de administración.
+
+Para comprobar toma de una orden, conflicto entre sesiones, desactivación y reasignación, ejecutá `pnpm test:e2e --grep "Asignación, conflicto"`.
 
 ### Estructura
 

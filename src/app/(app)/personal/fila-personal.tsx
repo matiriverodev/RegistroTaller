@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { useState, useTransition } from "react";
 
@@ -72,6 +73,14 @@ export function FilaPersonal({
         <Badge variant={activo ? "secondary" : "outline"}>
           {activo ? "Activo" : "Inactivo"}
         </Badge>
+        {(!activo || rol === "recepcion") && (
+          <Link
+            className="mt-1 block text-xs underline"
+            href={"/?abiertas=1&tecnico=" + id}
+          >
+            Ver órdenes abiertas
+          </Link>
+        )}
       </td>
       <td className="py-2">
         <div className="flex items-center gap-2">

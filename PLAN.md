@@ -123,6 +123,7 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 - [x] Fase 2. Corregir la carga del generador del PDF en el servidor y comprobar vista y descarga con la carga de ESM mediante `require()` desactivada. ([PR #42](https://github.com/matiriverodev/RegistroTaller/pull/42))
 - [x] Fase 3. Registrar señas y pagos en ARS, conservar excedentes a favor del cliente por orden, permitir entrega con deuda, revertir movimientos y consultar el cierre diario. ([PR #43](https://github.com/matiriverodev/RegistroTaller/pull/43))
 - [x] Fase 4. Incorporar el panel de administración con carga por estado, demoras, movimientos del período, mediana de entrega y cobros conciliables por orden. ([PR #44](https://github.com/matiriverodev/RegistroTaller/pull/44))
+- [x] Fase 5. Asignar responsables, registrar relevos, detectar conflictos y filtrar la carga de trabajo y las órdenes pendientes de reasignación. ([PR #45](https://github.com/matiriverodev/RegistroTaller/pull/45))
 
 ## Notas para continuar (entorno y flujo)
 

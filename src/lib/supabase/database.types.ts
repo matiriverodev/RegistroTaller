@@ -34,6 +34,77 @@ export type Database = {
   };
   public: {
     Tables: {
+      asignaciones: {
+        Row: {
+          anterior: string | null;
+          autor: string;
+          fecha: string;
+          id: number;
+          orden_id: string;
+          tecnico: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          anterior?: string | null;
+          autor: string;
+          fecha?: string;
+          id?: never;
+          orden_id: string;
+          tecnico: string;
+        };
+        Update: {
+          anterior?: string | null;
+          autor?: string;
+          fecha?: string;
+          id?: never;
+          orden_id?: string;
+          tecnico?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "asignaciones_anterior_fkey";
+            columns: ["anterior"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "asignaciones_autor_fkey";
+            columns: ["autor"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "asignaciones_orden_id_fkey";
+            columns: ["orden_id"];
+            isOneToOne: false;
+            referencedRelation: "ordenes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "asignaciones_orden_id_fkey";
+            columns: ["orden_id"];
+            isOneToOne: false;
+            referencedRelation: "responsables_ordenes";
+            referencedColumns: ["orden_id"];
+          },
+          {
+            foreignKeyName: "asignaciones_orden_id_fkey";
+            columns: ["orden_id"];
+            isOneToOne: false;
+            referencedRelation: "saldos_ordenes";
+            referencedColumns: ["orden_id"];
+          },
+          {
+            foreignKeyName: "asignaciones_tecnico_fkey";
+            columns: ["tecnico"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       clientes: {
         Row: {
           actualizado_en: string;
@@ -224,6 +295,13 @@ export type Database = {
             foreignKeyName: "historial_estados_orden_id_fkey";
             columns: ["orden_id"];
             isOneToOne: false;
+            referencedRelation: "responsables_ordenes";
+            referencedColumns: ["orden_id"];
+          },
+          {
+            foreignKeyName: "historial_estados_orden_id_fkey";
+            columns: ["orden_id"];
+            isOneToOne: false;
             referencedRelation: "saldos_ordenes";
             referencedColumns: ["orden_id"];
           },
@@ -273,6 +351,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "ordenes";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "orden_fotos_orden_id_fkey";
+            columns: ["orden_id"];
+            isOneToOne: false;
+            referencedRelation: "responsables_ordenes";
+            referencedColumns: ["orden_id"];
           },
           {
             foreignKeyName: "orden_fotos_orden_id_fkey";
@@ -491,6 +576,13 @@ export type Database = {
             foreignKeyName: "presupuestos_orden_id_fkey";
             columns: ["orden_id"];
             isOneToOne: false;
+            referencedRelation: "responsables_ordenes";
+            referencedColumns: ["orden_id"];
+          },
+          {
+            foreignKeyName: "presupuestos_orden_id_fkey";
+            columns: ["orden_id"];
+            isOneToOne: false;
             referencedRelation: "saldos_ordenes";
             referencedColumns: ["orden_id"];
           },
@@ -578,6 +670,27 @@ export type Database = {
           },
         ];
       };
+      responsables_ordenes: {
+        Row: {
+          abierta: boolean | null;
+          horas_primera: number | null;
+          nombre: string | null;
+          orden_id: string;
+          reasignar: boolean | null;
+          tecnico: string | null;
+          version: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "asignaciones_tecnico_fkey";
+            columns: ["tecnico"];
+            isOneToOne: false;
+            referencedRelation: "perfiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       saldos_ordenes: {
         Row: {
           acordado: number | null;
@@ -604,6 +717,10 @@ export type Database = {
       };
     };
     Functions: {
+      asignar_tecnico: {
+        Args: { p_orden: string; p_tecnico: string; p_version: number };
+        Returns: number;
+      };
       buscar_clientes: {
         Args: { p_texto: string };
         Returns: {
@@ -651,6 +768,38 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      buscar_ordenes_tecnico: {
+        Args: {
+          p_abiertas?: boolean;
+          p_estado?: Database["public"]["Enums"]["estado_orden"];
+          p_filtro: string;
+          p_texto: string;
+        };
+        Returns: {
+          accesorios: string;
+          actualizado_en: string;
+          cliente_id: string;
+          creado_en: string;
+          creado_por: string | null;
+          diagnostico: string | null;
+          equipo_id: string;
+          estado: Database["public"]["Enums"]["estado_orden"];
+          estado_fisico: string;
+          falla_reportada: string;
+          id: string;
+          numero: number;
+          pruebas: string | null;
+          retirada_en: string | null;
+          solicitud_huella: string | null;
+          solicitud_id: string | null;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "ordenes";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       cambiar_estado_orden: {
         Args: {
           p_estado: Database["public"]["Enums"]["estado_orden"];
@@ -658,6 +807,16 @@ export type Database = {
           p_orden_id: string;
         };
         Returns: undefined;
+      };
+      carga_tecnicos: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          cantidad: number;
+          mediana_horas: number;
+          nombre: string;
+          reasignar: boolean;
+          tecnico: string;
+        }[];
       };
       cierre_diario: {
         Args: { p_dia: string };
@@ -672,6 +831,24 @@ export type Database = {
         Args: { p_items: Json; p_orden_id: string };
         Returns: string;
       };
+      detalle_panel_tecnico: {
+        Args: {
+          p_desde: string;
+          p_filtro: string;
+          p_hasta: string;
+          p_plazos: Json;
+        };
+        Returns: {
+          cliente: string;
+          estado: Database["public"]["Enums"]["estado_orden"];
+          fecha: string;
+          grupo: string;
+          horas: number;
+          importe: number;
+          numero: number;
+          orden_id: string;
+        }[];
+      };
       es_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       es_personal: { Args: Record<PropertyKey, never>; Returns: boolean };
       estado_foto: {
@@ -681,6 +858,24 @@ export type Database = {
           propia: boolean;
           registrada: boolean;
         }[];
+      };
+      filtrar_responsables: {
+        Args: { p_filtro: string };
+        Returns: {
+          abierta: boolean | null;
+          horas_primera: number | null;
+          nombre: string | null;
+          orden_id: string;
+          reasignar: boolean | null;
+          tecnico: string | null;
+          version: number | null;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "responsables_ordenes";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       generar_codigo_interno: {
         Args: Record<PropertyKey, never>;
@@ -739,6 +934,21 @@ export type Database = {
       };
       resumen_panel: {
         Args: { p_desde: string; p_hasta: string; p_plazos?: Json };
+        Returns: {
+          cantidad: number;
+          grupo: string;
+          importe: number;
+          mayor_espera: number;
+          mediana_horas: number;
+        }[];
+      };
+      resumen_panel_tecnico: {
+        Args: {
+          p_desde: string;
+          p_filtro: string;
+          p_hasta: string;
+          p_plazos: Json;
+        };
         Returns: {
           cantidad: number;
           grupo: string;

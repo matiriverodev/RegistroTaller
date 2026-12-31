@@ -1,3 +1,4 @@
+import { Responsable } from "./responsable";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -147,7 +148,8 @@ export default async function OrdenDetallePage({
   }
 
   const esRecepcion = usuario.rol === "recepcion" || usuario.rol === "admin";
-  const pagina = paginaValida((await searchParams).pagina);
+  const filtros = await searchParams;
+  const pagina = paginaValida(filtros.pagina);
   const inicio = (pagina - 1) * TAMANO_PAGINA;
   const [
     resumen,
@@ -329,6 +331,13 @@ export default async function OrdenDetallePage({
         <StepperEstados estadoActual={orden.estado} />
       </div>
 
+      <Responsable
+        orden={orden.id}
+        gestiona={esRecepcion}
+        cerrada={cerrada}
+        pagina={paginaValida(filtros.asignaciones)}
+        recibida={orden.estado === "recibida"}
+      />
       <Seccion titulo="Datos de la orden">
         <div>
           <h3 className="text-xs font-medium text-muted-foreground">
