@@ -1067,9 +1067,14 @@ test("Asignación, conflicto, desactivación y relevo", async ({
   const fila = a.getByRole("row").filter({ hasText: correo });
   await fila.getByRole("button", { name: "Desactivar" }).click();
   await fila.getByRole("link", { name: "Ver órdenes abiertas" }).click();
-  await expect(a.locator("tbody")).toContainText("Por reasignar");
+  await expect(a).toHaveURL(new RegExp("tecnico=" + tecnico));
+  await expect(
+    a
+      .getByRole("row")
+      .filter({ has: a.locator(`a[href="/ordenes/${id}"]:visible`) }),
+  ).toContainText("Por reasignar");
   await r.goto("/?tecnico=reasignar");
-  await r.locator(`a[href="/ordenes/${id}"]`).click();
+  await r.locator(`a[href="/ordenes/${id}"]:visible`).click();
   await expect(r.locator("#responsable")).toContainText("Por reasignar");
   await r.getByLabel("Nuevo responsable").selectOption(adminId);
   await r.getByRole("button", { name: "Reasignar", exact: true }).click();
@@ -1078,16 +1083,24 @@ test("Asignación, conflicto, desactivación y relevo", async ({
   );
   await r.locator("#responsable summary").press("Enter");
   await expect(r.locator("#responsable li")).toHaveCount(2);
+  await expect(r.locator("#responsable li").last()).toContainText(
+    "Técnica Camila tomó la orden",
+  );
   await expect(r.locator("#responsable li").first()).toContainText(
     "en reemplazo de Técnica Camila",
   );
   await expect(historial(r)).toHaveCount(1);
   for (const colorScheme of ["light", "dark"] as const) {
-    await r.emulateMedia({ colorScheme });
+    if (colorScheme === "dark")
+      await r
+        .getByRole("button", { name: "Cambiar tema claro/oscuro" })
+        .click();
+    await expect(r.locator("html")).toHaveClass(
+      colorScheme === "dark" ? /dark/ : /^(?!.*dark)/,
+    );
     for (const width of [360, 390, 768, 1280, 1440]) {
       await r.setViewportSize({ width, height: 900 });
-      await r.reload();
-      await r.locator("#responsable summary").press("Enter");
+
       await expect(r.locator("#responsable li").first()).toBeVisible();
       expect(
         await r.evaluate(
@@ -1108,12 +1121,9 @@ test("Asignación, conflicto, desactivación y relevo", async ({
   await expect(
     a.getByRole("heading", { name: /Órdenes abiertas ahora/ }),
   ).toContainText("1");
-  await a
-    .getByRole("link", { name: /Administración Norte/ })
-    .last()
-    .click();
-  await expect(a.locator("tbody tr")).toHaveCount(1);
-  await a.locator(`a[href="/ordenes/${id}"]`).click();
+  await a.locator(`a[href="/?abiertas=1&tecnico=${adminId}"]`).click();
+  await expect(a.locator("tbody:visible tr")).toHaveCount(1);
+  await a.locator(`a[href="/ordenes/${id}"]:visible`).click();
   await cambiar(a, "en_diagnostico", "En diagnóstico");
   await expect(a.locator("#responsable li")).toHaveCount(2);
   await a.close();

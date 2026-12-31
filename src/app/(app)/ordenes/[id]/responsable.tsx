@@ -31,7 +31,7 @@ export async function Responsable({
     supabase
       .from("asignaciones")
       .select(
-        "id,fecha,autor:perfiles!asignaciones_autor_fkey(nombre),anterior:perfiles!asignaciones_anterior_fkey(nombre),tecnico:perfiles!asignaciones_tecnico_fkey(nombre)",
+        "id,fecha,autor_id:autor,tecnico_id:tecnico,autor:perfiles!asignaciones_autor_fkey(nombre),anterior:perfiles!asignaciones_anterior_fkey(nombre),tecnico:perfiles!asignaciones_tecnico_fkey(nombre)",
       )
       .eq("orden_id", orden)
       .order("id", { ascending: false })
@@ -87,8 +87,16 @@ export async function Responsable({
                   <span className="font-mono text-xs text-muted-foreground">
                     {fechaHora(h.fecha)}
                   </span>{" "}
-                  {h.autor?.nombre} asignó la orden a{" "}
-                  <strong>{h.tecnico?.nombre}</strong>
+                  {h.autor_id === h.tecnico_id ? (
+                    <>
+                      <strong>{h.tecnico?.nombre}</strong> tomó la orden
+                    </>
+                  ) : (
+                    <>
+                      {h.autor?.nombre} asignó la orden a{" "}
+                      <strong>{h.tecnico?.nombre}</strong>
+                    </>
+                  )}
                   {h.anterior && " en reemplazo de " + h.anterior.nombre}.
                 </li>
               ))}
