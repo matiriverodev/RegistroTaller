@@ -106,11 +106,23 @@ export default async function Panel({ searchParams }: PageProps<"/panel">) {
     >
       <label className="grid min-w-0 gap-1">
         Desde
-        <Input type="date" name="desde" defaultValue={desde} required />
+        <Input
+          className="dark:[color-scheme:dark]"
+          type="date"
+          name="desde"
+          defaultValue={desde}
+          required
+        />
       </label>
       <label className="grid min-w-0 gap-1">
         Hasta
-        <Input type="date" name="hasta" defaultValue={hasta} required />
+        <Input
+          className="dark:[color-scheme:dark]"
+          type="date"
+          name="hasta"
+          defaultValue={hasta}
+          required
+        />
       </label>
       <Button>Aplicar filtros</Button>
       <Link href="/panel" className="py-1 underline underline-offset-4">
@@ -274,23 +286,25 @@ export default async function Panel({ searchParams }: PageProps<"/panel">) {
             return (
               <div
                 key={valor}
-                className="grid items-center gap-2 py-3 sm:grid-cols-[1fr_10rem_11rem]"
+                className="grid grid-cols-2 items-center gap-2 py-3 sm:grid-cols-[1fr_9rem_10rem]"
               >
                 <Link
                   href={url(valor)}
-                  className="flex items-center justify-between gap-3 hover:bg-muted"
+                  className="col-span-2 grid grid-cols-[10rem_1fr_3rem] items-center gap-2 hover:bg-muted sm:col-span-1"
                 >
                   <Badge variant={variante}>{etiqueta}</Badge>
                   <span
                     aria-hidden
-                    className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
+                    className="h-1.5 overflow-hidden rounded-full bg-muted"
                   >
                     <span
                       className="block h-full bg-primary"
                       style={{ width: (total ? (100 * n) / total : 0) + "%" }}
                     />
                   </span>
-                  <strong className={"font-mono " + enlace}>{n}</strong>
+                  <strong className={"text-right font-mono " + enlace}>
+                    {n}
+                  </strong>
                 </Link>
                 <span className="text-muted-foreground sm:text-right">
                   Máx.{" "}
@@ -301,13 +315,20 @@ export default async function Panel({ searchParams }: PageProps<"/panel">) {
                 {plazos[valor] ? (
                   <Link
                     href={url(demora)}
-                    aria-label={titulos.get(demora)}
-                    className={enlace + " sm:text-right"}
+                    aria-label={
+                      titulos.get(demora) +
+                      ", " +
+                      cantidad(demora) +
+                      " con más de " +
+                      plazos[valor] +
+                      " h"
+                    }
+                    className={enlace + " text-right"}
                   >
                     {cantidad(demora)} con más de {plazos[valor]} h
                   </Link>
                 ) : (
-                  <span className="sm:text-right">Sin plazo</span>
+                  <span className="text-right">Sin plazo</span>
                 )}
               </div>
             );
