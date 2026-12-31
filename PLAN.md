@@ -124,7 +124,7 @@ Estados: `[ ]` pendiente · `[~]` en progreso · `[x]` completada
 - [x] Fase 3. Registrar señas y pagos en ARS, conservar excedentes a favor del cliente por orden, permitir entrega con deuda, revertir movimientos y consultar el cierre diario. ([PR #43](https://github.com/matiriverodev/RegistroTaller/pull/43))
 - [x] Fase 4. Incorporar el panel de administración con carga por estado, demoras, movimientos del período, mediana de entrega y cobros conciliables por orden. ([PR #44](https://github.com/matiriverodev/RegistroTaller/pull/44))
 - [x] Fase 5. Asignar responsables, registrar relevos, detectar conflictos y filtrar la carga de trabajo y las órdenes pendientes de reasignación. ([PR #45](https://github.com/matiriverodev/RegistroTaller/pull/45))
-- [~] Fase 6. Consultar el estado con el QR del comprobante de ingreso, gestionar su emisión y revocación y limitar el acceso hasta 30 días después del retiro.
+- [x] Fase 6. Consultar el estado con el QR del comprobante de ingreso, gestionar su emisión y revocación y limitar el acceso hasta 30 días después del retiro. ([PR #46](https://github.com/matiriverodev/RegistroTaller/pull/46))
 
 ## Notas para continuar (entorno y flujo)
 
