@@ -297,6 +297,23 @@ tablas con encabezados repetidos, cantidades e importes monoespaciados a
 la derecha y el total en ARS al final. Repetir orden, versión y número de
 página en el pie. Conservar el mismo papel en ambos temas.
 
+### 4.9 Cobros y cierre diario
+
+En la orden, agrupar importe aprobado y versión, cobrado neto y saldo.
+Usar cifras monoespaciadas en ARS. Expresar la deuda o el crédito con texto
+y valor absoluto. Mostrar un guion cuando todavía no haya importe acordado.
+Anticipar el excedente al escribir. Mostrar la deuda junto al cambio de
+estado y permitir la entrega.
+
+Listar los movimientos más recientes primero. Conservar autor, fecha local,
+referencia y vínculo con la reversión. Pedir motivo y confirmación al
+desplegar la corrección. En celular, apilar los importes y permitir que
+las referencias largas se dividan en varias líneas.
+
+Desde Órdenes, ofrecer filtros por saldo a recepción y administración.
+Reservar el cierre diario para administración. Alinear ingresos, reversiones
+y neto por medio en escritorio y agruparlos bajo el nombre del medio en celular.
+
 ## 5. Pantallas
 
 ### 5.0 Portada pública (`/`)

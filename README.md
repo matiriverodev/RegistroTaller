@@ -17,6 +17,17 @@ La interfaz está en español, es adaptable a celular y computadora, e incluye *
 
 Así, cuando un cliente consulta, el taller puede informarle en qué estado está su equipo y qué falta para que pueda retirarlo.
 
+## Cobros y saldos en pesos argentinos
+
+Recepción y administración pueden abrir **Cobros** desde el listado de órdenes y consultar las pendientes, saldadas, con crédito del cliente o sin importe acordado. Cada fila lleva al historial de esa orden.
+
+1. En la orden, elegí seña o pago, indicá el medio e ingresá el importe sin separador de miles, por ejemplo `75000,50`. Podés usar efectivo, transferencia, débito, crédito o Mercado Pago. El registro es interno y no procesa pagos ni emite facturas.
+2. Antes de la aprobación solo se admiten señas. El anticipo se descuenta al aprobar el presupuesto. Un presupuesto aprobado por cero acredita toda la seña al cliente.
+3. Podés entregar con deuda y cobrar después. Si el pago supera el saldo, verás el crédito previsto antes de confirmar. Por ejemplo, con $70.000 pendientes y un pago de $75.000 quedan $5.000 a favor del cliente en esa orden. No se compensan otras órdenes automáticamente.
+4. Si hubo un error, abrí **Revertir cobro**, escribí el motivo y confirmá. La reversión completa conserva la referencia original y usa el mismo medio. Si corresponde, registrá luego el importe correcto.
+
+Administración puede abrir **Cierre diario** y consultar ingresos, reversiones y neto por medio y en total. Cada movimiento cuenta en su propia fecha de Buenos Aires. El informe se actualiza con nuevos movimientos. Si cambia la zona del taller, actualizá también la función SQL `cierre_diario` mediante una migración.
+
 ## Presupuestos en PDF
 
 Desde el detalle de la orden, buscá la versión que querés compartir. **Descargar PDF** guarda un archivo como `OT-000128-presupuesto-v2.pdf`. **Ver e imprimir** lo abre en otra pestaña para imprimir en A4 desde el visor del navegador. Si tu dispositivo descarga los PDF automáticamente, abrí el archivo e imprimilo desde allí.
@@ -136,6 +147,8 @@ En Linux, si faltan bibliotecas del navegador, agregá `--with-deps` a la instal
 [Los casos de Chromium](e2e/taller.spec.ts) cubren la entrega con presupuesto revisado, la devolución sin reparar, la recuperación de una invitación y el visor de fotos en escritorio y con emulación móvil. El servidor corre en UTC. La zona del taller se configura en [taller.ts](src/config/taller.ts) y se aplica también al imprimir.
 
 El servidor de Playwright arranca con `--no-experimental-require-module` para detectar dependencias CommonJS que intenten cargar ESM con `require()`. Next.js debe empaquetar `pdfmake` con la ruta privada. Para comprobar la descarga y la vista A4 con datos ficticios, ejecutá `pnpm test:e2e --grep "Presupuestos A4"`. Un error de PDF identifica la etapa fallida sin exponer información del cliente.
+
+Para probar la seña, la aprobación, el pago completo, la reversión, la entrega con deuda y el excedente, ejecutá `pnpm test:e2e --grep "Seña, entrega"`. La prueba incluye el cierre administrativo y los permisos de cada rol.
 
 ### Estructura
 
