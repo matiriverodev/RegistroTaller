@@ -961,3 +961,73 @@ test("Seña, entrega con deuda y saldo a favor del cliente", async ({
   await expect(t).toHaveURL("/");
   await t.close();
 });
+
+test("Panel de actividad por fecha, demora y rol", async ({
+  page,
+  browser,
+}, info) => {
+  await ingresar(page, "admin");
+  const urlOrden = await crearOrden(page);
+  const id = urlOrden.split("/").pop();
+  sql(`update ordenes set creado_en='2032-07-02 03:00Z' where id='${id}';
+ update historial_estados set fecha=now()-interval '30 hours' where orden_id='${id}';
+ insert into cobros(id,orden_id,cliente_id,fecha,responsable,medio,importe,concepto)
+ select gen_random_uuid(),id,cliente_id,'2032-07-02 03:00Z',(select id from perfiles where rol='admin' limit 1),'efectivo',12345.67,'sena' from ordenes where id='${id}';`);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Panel de actividad" }).click();
+  await page.getByLabel("Desde", { exact: true }).fill("2032-07-02");
+  await page.getByLabel("Hasta", { exact: true }).fill("2032-07-02");
+  await page.locator("summary").press("Enter");
+  await page.getByLabel("Recibida", { exact: true }).fill("25");
+  await page.getByRole("button", { name: "Aplicar filtros" }).click();
+  const neto = page.getByRole("link", { name: /Neto del período/ });
+  await expect(neto).toContainText("12.345,67");
+  await expect(page.getByRole("link", { name: /Señas netas/ })).toContainText(
+    "12.345,67",
+  );
+  await expect(page.getByRole("link", { name: /Ingresos/ })).toContainText("1");
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    for (const width of [360, 390, 768, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.reload();
+      await expect(neto).toContainText("12.345,67");
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBeTruthy();
+      if (width === 360 || width === 1280)
+        await page.screenshot({
+          fullPage: true,
+          path: info.outputPath("panel" + colorScheme + width + ".png"),
+        });
+    }
+  }
+  await page.getByRole("link", { name: "Recibida fuera de plazo" }).click();
+  await expect(page.locator(`main a[href="/ordenes/${id}"]`)).toContainText(
+    "1 d 6 h",
+  );
+  await page.getByRole("link", { name: "Volver al panel" }).click();
+  await expect(
+    page.getByRole("link", { name: "Recibida fuera de plazo" }),
+  ).toContainText("25 h");
+  await neto.click();
+  const detalle = page.locator(`main a[href="/ordenes/${id}#cobros"]`);
+  await expect(detalle).toContainText("12.345,67");
+  await detalle.click();
+  await expect(page.locator("#cobros")).toContainText("12.345,67");
+  await page.goto("/panel?desde=2032-07-04&hasta=2032-07-02");
+  await expect(page.getByText(/Revisá las fechas/)).toBeVisible();
+  for (const rol of ["tecnico", "recepcion"] as const) {
+    const otro = await browser.newPage();
+    await ingresar(otro, rol);
+    await expect(
+      otro.getByRole("link", { name: "Panel de actividad" }),
+    ).toHaveCount(0);
+    await otro.goto("/panel?grupo=mes");
+    await expect(otro).toHaveURL("/");
+    await otro.close();
+  }
+});

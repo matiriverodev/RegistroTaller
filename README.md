@@ -17,6 +17,17 @@ La interfaz está en español, es adaptable a celular y computadora, e incluye *
 
 Así, cuando un cliente consulta, el taller puede informarle en qué estado está su equipo y qué falta para que pueda retirarlo.
 
+## Panel de actividad
+
+Con un perfil de administración, abrí **Panel de actividad** desde Órdenes. Elegí un período inclusivo en horario de Buenos Aires. Por defecto se consulta desde el primer día del mes hasta hoy. Cada indicador enlaza las órdenes que lo componen y permite volver con los filtros elegidos.
+
+- **Órdenes abiertas ahora** muestra la carga actual y la espera máxima desde el último cambio de estado. Si una orden vuelve a esperar un repuesto, el tiempo comienza en esa nueva espera. En aprobación se distingue la última versión pendiente de la rechazada.
+- **Plazos de referencia por estado** permite ajustar las horas corridas para esa consulta o dejar un campo vacío para no medirlo. Las referencias iniciales son 24 h para recepción, 48 h para diagnóstico, 72 h para aprobación y reparación y 168 h para repuesto y retiro. Guardá la URL para reutilizar tus filtros.
+- **Movimientos del período** cuenta ingresos, entregas y devoluciones por sus respectivas fechas. La mediana mide el tiempo transcurrido desde el ingreso de las órdenes entregadas en el período, aunque hayan ingresado antes.
+- **Cobros en ARS** incluye las señas en el neto y las desglosa por separado. Las reversiones se descuentan en su fecha efectiva. El día corresponde a la fecha final y el mes acumula desde el primero hasta esa fecha. El detalle agrupa por orden y muestra su último movimiento del intervalo. El saldo pendiente actual incluye deudas de órdenes entregadas y excluye anticipos sin precio acordado y saldos a favor.
+
+Si cambia la zona del taller, mantener alineadas las funciones SQL `ordenes_panel` y `cierre_diario` con la configuración de la aplicación.
+
 ## Cobros y saldos en pesos argentinos
 
 Recepción y administración pueden abrir **Cobros** desde el listado de órdenes y consultar las pendientes, saldadas, con crédito del cliente o sin importe acordado. Cada fila lleva al historial de esa orden.
@@ -149,6 +160,8 @@ En Linux, si faltan bibliotecas del navegador, agregá `--with-deps` a la instal
 El servidor de Playwright arranca con `--no-experimental-require-module` para detectar dependencias CommonJS que intenten cargar ESM con `require()`. Next.js debe empaquetar `pdfmake` con la ruta privada. Para comprobar la descarga y la vista A4 con datos ficticios, ejecutá `pnpm test:e2e --grep "Presupuestos A4"`. Un error de PDF identifica la etapa fallida sin exponer información del cliente.
 
 Para probar la seña, la aprobación, el pago completo, la reversión, la entrega con deuda y el excedente, ejecutá `pnpm test:e2e --grep "Seña, entrega"`. La prueba incluye el cierre administrativo y los permisos de cada rol.
+
+El escenario `pnpm test:e2e --grep "Panel de actividad"` prueba los filtros, el detalle, la navegación por teclado, los temas, cinco anchos de pantalla y el acceso exclusivo de administración.
 
 ### Estructura
 

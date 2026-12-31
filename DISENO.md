@@ -314,6 +314,19 @@ Desde Órdenes, ofrecer filtros por saldo a recepción y administración.
 Reservar el cierre diario para administración. Alinear ingresos, reversiones
 y neto por medio en escritorio y agruparlos bajo el nombre del medio en celular.
 
+### 4.10 Panel de actividad
+
+El elemento central es la distribución de órdenes abiertas. Acompañar la
+etiqueta de estado con una barra proporcional al total abierto, la cantidad
+exacta, la mayor espera y las órdenes que superan el plazo. Mantener los
+valores legibles sin depender de la barra ni del color. Separar las respuestas
+pendientes de los presupuestos rechazados.
+
+Mostrar fechas y plazos sobre el resumen. Distinguir la carga actual de los
+movimientos históricos. Alinear importes y cantidades en monoespaciada.
+En celular, apilar movimientos y cobros. Cada enlace lleva a una lista
+paginada que conserva los filtros al volver al panel.
+
 ## 5. Pantallas
 
 ### 5.0 Portada pública (`/`)

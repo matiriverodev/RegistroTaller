@@ -686,6 +686,19 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: string;
       };
+      ordenes_panel: {
+        Args: { p_desde: string; p_hasta: string; p_plazos?: Json };
+        Returns: {
+          cliente: string;
+          estado: Database["public"]["Enums"]["estado_orden"];
+          fecha: string;
+          grupo: string;
+          horas: number;
+          importe: number;
+          numero: number;
+          orden_id: string;
+        }[];
+      };
       registrar_cobro: {
         Args: {
           p_concepto: string;
@@ -723,6 +736,16 @@ export type Database = {
           p_respuesta: Database["public"]["Enums"]["respuesta_presupuesto"];
         };
         Returns: undefined;
+      };
+      resumen_panel: {
+        Args: { p_desde: string; p_hasta: string; p_plazos?: Json };
+        Returns: {
+          cantidad: number;
+          grupo: string;
+          importe: number;
+          mayor_espera: number;
+          mediana_horas: number;
+        }[];
       };
       tiene_rol: {
         Args: { roles: Database["public"]["Enums"]["rol_usuario"][] };

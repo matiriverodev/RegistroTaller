@@ -91,6 +91,11 @@ export async function ListadoOrdenes({ searchParams }: PageProps<"/">) {
         </div>
         {puedeIngresar ? (
           <div className="flex flex-wrap gap-2">
+            {usuario.rol === "admin" && (
+              <Button asChild variant="outline">
+                <Link href="/panel">Panel de actividad</Link>
+              </Button>
+            )}
             <Button variant="outline" asChild>
               <Link href="/cobros">Cobros</Link>
             </Button>
