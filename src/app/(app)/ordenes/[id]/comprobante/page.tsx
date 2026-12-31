@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon } from "lucide-react";
 
+import { ConsultaQR } from "./consulta-qr";
 import { ErrorLectura } from "@/components/orden/error-lectura";
 import { esIdValido, registrarErrorLectura } from "@/lib/lecturas";
 import { BotonImprimir } from "@/app/(app)/ordenes/[id]/comprobante/boton-imprimir";
@@ -48,7 +49,9 @@ function Dato({
   return (
     <div className="grid gap-0.5">
       <h2 className="text-xs font-medium text-neutral-500">{etiqueta}</h2>
-      <div className="text-sm whitespace-pre-wrap">{children}</div>
+      <div className="text-sm wrap-anywhere whitespace-pre-wrap">
+        {children}
+      </div>
     </div>
   );
 }
@@ -69,7 +72,7 @@ export default async function ComprobantePage({
   const tipoComprobante: TipoComprobante =
     tipo === "entrega" ? "entrega" : "ingreso";
 
-  await requireUsuario();
+  const { rol } = await requireUsuario();
   if (!esIdValido(id)) notFound();
   const supabase = await createClient();
 
@@ -88,6 +91,19 @@ export default async function ComprobantePage({
   if (!orden) {
     notFound();
   }
+
+  const gestionaQR =
+    tipoComprobante === "ingreso" && (rol === "admin" || rol === "recepcion");
+  const qr = gestionaQR
+    ? await supabase
+        .from("enlaces_qr")
+        .select("id")
+        .eq("orden_id", id)
+        .is("revocado_en", null)
+        .maybeSingle()
+    : null;
+  const cerrada =
+    orden.estado === "entregada" || orden.estado === "devuelta_sin_reparar";
 
   const ultimoPresupuesto = orden.presupuestos?.sort(
     (a, b) => b.version - a.version,
@@ -128,7 +144,7 @@ export default async function ComprobantePage({
       </div>
 
       <article className="mx-auto w-full max-w-2xl rounded-xl border border-neutral-200 bg-white p-6 text-neutral-900 sm:p-8 print:rounded-none print:border-0 print:p-0">
-        <header className="flex items-start justify-between gap-6 border-b border-neutral-200 pb-5">
+        <header className="flex flex-wrap items-start justify-between gap-4 border-b border-neutral-200 pb-5 sm:flex-nowrap print:flex-nowrap">
           <div className="flex flex-col gap-1">
             <h1 className="font-mono text-4xl font-semibold tracking-tight">
               OT {String(orden.numero).padStart(6, "0")}
@@ -138,7 +154,7 @@ export default async function ComprobantePage({
               Estado: {etiquetaEstado(orden.estado)}
             </p>
           </div>
-          <div className="text-right text-sm">
+          <div className="text-sm sm:text-right print:text-right">
             <p className="font-semibold">{TALLER.nombre}</p>
             <p className="text-neutral-500">{TALLER.subtitulo}</p>
             {TALLER.direccion ? (
@@ -217,6 +233,20 @@ export default async function ComprobantePage({
               </Dato>
             ) : null}
           </div>
+
+          {qr &&
+            (qr.error ? (
+              <p className="text-sm print:hidden">
+                No pudimos verificar el acceso. Podés imprimir sin QR.
+              </p>
+            ) : (
+              <ConsultaQR
+                key={orden.id + (qr.data?.id ?? "")}
+                orden={orden.id}
+                inicial={qr.data?.id ?? null}
+                cerrada={cerrada}
+              />
+            ))}
 
           {borrador ? (
             <p className="font-semibold">

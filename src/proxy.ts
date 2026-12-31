@@ -25,6 +25,18 @@ function redirigir(url: URL, response: NextResponse) {
 }
 
 export async function proxy(request: NextRequest) {
+  const ruta = request.nextUrl.pathname;
+  if (ruta === "/consulta" || ruta === "/consulta/estado") {
+    // Incluso si el teléfono tiene una sesión interna, la consulta es anónima.
+    const headers = new Headers(request.headers);
+    headers.delete("cookie");
+    headers.delete("authorization");
+    const respuesta = NextResponse.next({ request: { headers } });
+    respuesta.headers.set("Referrer-Policy", "no-referrer");
+    respuesta.headers.set("X-Robots-Tag", "noindex, nofollow");
+    respuesta.headers.set("Cache-Control", "private, no-store");
+    return respuesta;
+  }
   const { response, userId } = await updateSession(request);
 
   const { pathname } = request.nextUrl;

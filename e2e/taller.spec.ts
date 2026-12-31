@@ -1,3 +1,4 @@
+import jsQR from "jsqr";
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
@@ -1128,4 +1129,136 @@ test("Asignación, conflicto, desactivación y relevo", async ({
   await expect(a.locator("#responsable li")).toHaveCount(2);
   await a.close();
   await t.close();
+});
+
+async function leerQR(p: Page) {
+  const pixeles = await p
+    .locator("article svg[role=img]")
+    .evaluate(async (svg) => {
+      const imagen = new Image();
+      imagen.src =
+        "data:image/svg+xml;charset=utf-8," +
+        encodeURIComponent(new XMLSerializer().serializeToString(svg));
+      await imagen.decode();
+      const lienzo = document.createElement("canvas");
+      lienzo.width = lienzo.height = 400;
+      const ctx = lienzo.getContext("2d")!;
+      ctx.drawImage(imagen, 0, 0, 400, 400);
+      return Array.from(ctx.getImageData(0, 0, 400, 400).data);
+    });
+  const leido = jsQR(new Uint8ClampedArray(pixeles), 400, 400);
+  if (
+    !leido ||
+    !/^http:\/\/127\.0\.0\.1:3199\/consulta#[a-f0-9]{64}$/.test(leido.data)
+  )
+    throw new Error("QR ilegible o destino incorrecto");
+  return leido.data;
+}
+
+test("Consulta QR, impresión, reemplazo y revocación", async ({
+  page,
+  browser,
+}, info) => {
+  await ingresar(page, "recepcion");
+  const orden = await crearOrden(page);
+  const ingreso = orden + "/comprobante?tipo=ingreso";
+  await page.goto(ingreso);
+  await page.getByRole("button", { name: "Generar QR" }).click();
+  await expect(page.getByText(/QR incluido/)).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  const enlace = await leerQR(page);
+  const pdf = await page.pdf({ format: "A4" });
+  const doc = await getDocumentProxy(new Uint8Array(pdf));
+  const impreso = await extractText(doc, { mergePages: true });
+  expect(impreso.text).toContain("Escaneá el QR");
+  expect(impreso.text).not.toContain("Revocar acceso");
+  await doc.loadingTask.destroy();
+  await page.emulateMedia({ media: "screen" });
+  const cliente = await browser.newPage({
+    viewport: { width: 360, height: 800 },
+    hasTouch: true,
+  });
+  const lectura = cliente.waitForResponse((r) =>
+    r.url().endsWith("/consulta/estado"),
+  );
+  await cliente.goto(enlace);
+  const respuesta = await lectura;
+  expect(respuesta.status()).toBe(200);
+  expect(respuesta.headers()["cache-control"]).toContain("no-store");
+  expect(Object.keys(await respuesta.json()).sort()).toEqual([
+    "estado",
+    "fecha",
+    "numero",
+  ]);
+  await expect(cliente.getByText("Recibimos tu equipo.")).toBeVisible();
+  await expect(
+    cliente.getByRole("link", { name: "Contactar por WhatsApp" }),
+  ).toHaveAttribute("href", "https://wa.me/5492615538661");
+  await expect(cliente.locator("body")).not.toContainText("Notebook");
+  for (const width of [360, 390, 768, 1280, 1440]) {
+    for (const p of [page, cliente]) {
+      await p.setViewportSize({ width, height: 850 });
+      for (const tema of ["claro", "oscuro"]) {
+        expect(
+          await p.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        ).toBe(true);
+        await p.screenshot({
+          animations: "disabled",
+          path: info.outputPath(
+            (p === cliente ? "consulta" : "ingreso") +
+              "-" +
+              width +
+              "-" +
+              tema +
+              ".png",
+          ),
+          fullPage: true,
+        });
+        await p
+          .getByRole("button", { name: "Cambiar tema claro/oscuro" })
+          .click();
+      }
+    }
+  }
+  const tecnico = await browser.newPage();
+  await ingresar(tecnico, "tecnico");
+  await tecnico.goto(ingreso);
+  await expect(tecnico.locator("article")).toBeVisible();
+  await expect(tecnico.getByText("Consulta por QR")).toHaveCount(0);
+  await tecnico.goto(orden);
+  await cambiar(tecnico, "en_diagnostico", "En diagnóstico");
+  await cliente.getByRole("button", { name: "Actualizar" }).press("Enter");
+  await expect(cliente.getByText("Estamos revisando tu equipo.")).toBeVisible();
+  await page.reload();
+  const reemplazo = page.getByRole("button", { name: "Generar un nuevo QR" });
+  page.once("dialog", (d) => d.dismiss());
+  await reemplazo.click();
+  await cliente.reload();
+  await expect(cliente.getByText("Estamos revisando tu equipo.")).toBeVisible();
+  page.once("dialog", (d) => d.accept());
+  await reemplazo.click();
+  await expect(page.getByText(/QR incluido/)).toBeVisible();
+  const segundo = await leerQR(page);
+  const otra = await page.context().newPage();
+  await otra.goto(segundo);
+  await expect(otra.getByText("Estamos revisando tu equipo.")).toBeVisible();
+  await expect(otra.getByRole("button", { name: "Cerrar sesión" })).toHaveCount(
+    0,
+  );
+  await otra.close();
+  await cliente.reload();
+  await expect(cliente.getByText("Consulta no disponible")).toBeVisible();
+  await cliente.goto(segundo);
+  await expect(cliente.getByText("Estamos revisando tu equipo.")).toBeVisible();
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Revocar acceso" }).click();
+  await expect(page.getByText("Acceso revocado.")).toBeVisible();
+  await cliente.reload();
+  await expect(cliente.getByText("Consulta no disponible")).toBeVisible();
+  await cliente.goto("/consulta/otra");
+  await expect(cliente).toHaveURL("/login");
+  await cliente.close();
+  await tecnico.close();
 });

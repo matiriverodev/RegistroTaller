@@ -17,6 +17,16 @@ La interfaz está en español, es adaptable a celular y computadora, e incluye *
 
 Así, cuando un cliente consulta, el taller puede informarle en qué estado está su equipo y qué falta para que pueda retirarlo.
 
+## Consulta de estado por QR
+
+En el comprobante de ingreso de una orden abierta, recepción y administración pueden elegir **Generar QR** y después **Imprimir**. También funciona para ingresos anteriores. El comprobante de entrega queda separado.
+
+- Al escanear el código, cualquier persona que lo tenga verá el número de orden, el estado público, la fecha del último cambio visible y el contacto del taller. El botón de WhatsApp abre una conversación sin enviar mensajes ni adjuntar el enlace. La respuesta al presupuesto se registra en recepción.
+- Si cancelás la impresión, podés volver a imprimir el mismo código mientras lo tengas en pantalla. Al abrir el comprobante de nuevo, **Imprimir** conserva el acceso anterior e imprime sin QR. **Generar un nuevo QR** reemplaza el anterior tras tu confirmación. Si el comprobante se perdió, elegí **Revocar acceso**.
+- El enlace vence 30 días después de la entrega o devolución. Una orden cerrada admite revocación y queda fuera de nuevas emisiones.
+
+Antes del piloto, verificá que `NEXT_PUBLIC_APP_URL` apunte al dominio HTTPS definitivo y revisá el contacto en [taller.ts](src/config/taller.ts). Usá un comprobante ficticio para comprobar la lectura desde un teléfono. Evitá registrar fragmentos de URL, cuerpos de solicitudes, capturas o respuestas con enlaces de clientes. La consulta limita a 30 intentos por minuto y origen en Vercel. Fuera de Vercel se comparte el límite.
+
 ## Asignación de técnicos
 
 Una orden puede ingresar sin responsable. En **Responsable técnico**, recepción y administración pueden asignar o reasignar una orden abierta a un técnico o administrador activo. Los administradores también pueden hacerse cargo del trabajo técnico. Un técnico puede elegir **Tomar orden** si todavía no hay responsable.
